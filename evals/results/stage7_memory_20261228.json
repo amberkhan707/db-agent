@@ -1,0 +1,162 @@
+{
+  "offline": {
+    "evidence": "offline_fixture",
+    "checks": {
+      "asset": true,
+      "correction": true,
+      "signal": true,
+      "time": true,
+      "date": true,
+      "pending_asset": true,
+      "new_topic": true,
+      "isolation": true,
+      "two_assets": true,
+      "repeat_pending": true
+    },
+    "pass": true
+  },
+  "live": {
+    "evidence": "live_provider_synthetic_historian",
+    "reference_ist": "2026-12-28T17:00:00+05:30",
+    "model": "openai:IFM/K2-Horizon-375B-A23B",
+    "summarizer": false,
+    "cases": [
+      {
+        "case": "base",
+        "status": "ok",
+        "reason": "completed",
+        "pass": true,
+        "sql_executions": 1,
+        "elapsed_ms": 2637.211,
+        "memory_ms": 81.746
+      },
+      {
+        "case": "other_session",
+        "status": "clarification",
+        "reason": "needs_clarification",
+        "pass": true,
+        "sql_executions": 0,
+        "elapsed_ms": 41.75,
+        "memory_ms": 34.581
+      },
+      {
+        "case": "follow_up",
+        "status": "ok",
+        "reason": "completed",
+        "pass": true,
+        "sql_executions": 1,
+        "elapsed_ms": 2221.049,
+        "memory_ms": 79.627
+      },
+      {
+        "case": "correction",
+        "status": "ok",
+        "reason": "completed",
+        "pass": true,
+        "sql_executions": 1,
+        "elapsed_ms": 1923.105,
+        "memory_ms": 75.473
+      },
+      {
+        "case": "repeat",
+        "status": "ok",
+        "reason": "completed",
+        "pass": true,
+        "sql_executions": 1,
+        "elapsed_ms": 610.575,
+        "memory_ms": 74.647
+      }
+    ],
+    "checks": {
+      "storage": true,
+      "other_history_empty": true,
+      "history": true,
+      "private": true,
+      "cleared": true,
+      "revoked": true,
+      "cache_cleared": true
+    },
+    "before_clear": {
+      "turns": 4,
+      "checkpoints": 4,
+      "blobs_and_writes": 0,
+      "registry": 1,
+      "fields_ok": true,
+      "no_raw_token": true
+    },
+    "after_clear": {
+      "turns": 0,
+      "checkpoints": 0,
+      "blobs_and_writes": 0,
+      "registry": 0,
+      "fields_ok": true,
+      "no_raw_token": true
+    },
+    "calls": [
+      {
+        "case": "base",
+        "purpose": "planner",
+        "outcome": "parsed",
+        "input_tokens": 398,
+        "output_tokens": 102,
+        "projected_usd": "0.0001418"
+      },
+      {
+        "case": "base",
+        "purpose": "sql_generator",
+        "outcome": "parsed",
+        "input_tokens": 262,
+        "output_tokens": 479,
+        "projected_usd": "0.0005052"
+      },
+      {
+        "case": "follow_up",
+        "purpose": "planner",
+        "outcome": "parsed",
+        "input_tokens": 398,
+        "output_tokens": 102,
+        "projected_usd": "0.0001418"
+      },
+      {
+        "case": "follow_up",
+        "purpose": "sql_generator",
+        "outcome": "parsed",
+        "input_tokens": 262,
+        "output_tokens": 487,
+        "projected_usd": "0.0005132"
+      },
+      {
+        "case": "correction",
+        "purpose": "planner",
+        "outcome": "parsed",
+        "input_tokens": 398,
+        "output_tokens": 102,
+        "projected_usd": "0.0001418"
+      },
+      {
+        "case": "correction",
+        "purpose": "sql_generator",
+        "outcome": "parsed",
+        "input_tokens": 262,
+        "output_tokens": 479,
+        "projected_usd": "0.0005052"
+      },
+      {
+        "case": "repeat",
+        "purpose": "planner",
+        "outcome": "parsed",
+        "input_tokens": 398,
+        "output_tokens": 90,
+        "projected_usd": "0.0001298"
+      }
+    ],
+    "real_llm_calls": 7,
+    "input_tokens": 2378,
+    "output_tokens": 1841,
+    "projected_usd": "0.0020788",
+    "median_answer_ms": 2072.077,
+    "median_memory_ms": 77.55,
+    "pass": true
+  },
+  "pass": true
+}

@@ -1,0 +1,505 @@
+{
+  "started_ist": "2026-12-28T17:32:58.731017+05:30",
+  "real_llm_calls": 0,
+  "offline_schema": {
+    "top_k": 4,
+    "keyword_baseline": {
+      "required_hits": 25,
+      "required_total": 58,
+      "micro_recall": 0.43103,
+      "macro_recall": 0.50667,
+      "micro_precision": 0.40984,
+      "complete": 6,
+      "questions": 25,
+      "mean_columns": 18.72
+    },
+    "reviewed_routes": {
+      "required_hits": 58,
+      "required_total": 58,
+      "micro_recall": 1.0,
+      "macro_recall": 1.0,
+      "micro_precision": 0.73418,
+      "complete": 25,
+      "questions": 25,
+      "mean_columns": 22.04
+    },
+    "median_ms": 0.677,
+    "p95_ms": 1.252,
+    "no_match_pass": 4,
+    "no_match_total": 4,
+    "cases": [
+      {
+        "id": "Q01",
+        "required": [
+          "lntds_assets",
+          "lntds_asset_status",
+          "lntds_asset_status_codes"
+        ],
+        "selected": [
+          "lntds_assets",
+          "lntds_asset_status",
+          "lntds_asset_status_codes",
+          "lntds_discrete_data"
+        ],
+        "keywords": [
+          "lntds_asset_status",
+          "lntds_asset_status_codes"
+        ],
+        "missing": [],
+        "elapsed_ms": 3.116
+      },
+      {
+        "id": "Q02",
+        "required": [
+          "lntds_alarm_events"
+        ],
+        "selected": [
+          "lntds_alarm_events",
+          "lntds_alarm_configuration"
+        ],
+        "keywords": [],
+        "missing": [],
+        "elapsed_ms": 0.656
+      },
+      {
+        "id": "Q03",
+        "required": [
+          "lntds_assets"
+        ],
+        "selected": [
+          "lntds_assets",
+          "lntds_asset_types"
+        ],
+        "keywords": [
+          "lntds_assets"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.701
+      },
+      {
+        "id": "Q04",
+        "required": [
+          "lntds_assets",
+          "lntds_analog_data",
+          "lntds_asset_types_measurements"
+        ],
+        "selected": [
+          "lntds_assets",
+          "lntds_analog_data",
+          "lntds_asset_types_measurements",
+          "lntds_asset_types"
+        ],
+        "keywords": [
+          "lntds_analog_data",
+          "lntds_alarm_notifications",
+          "lntds_alarm_notifications_history",
+          "lntds_asset_types_measurements"
+        ],
+        "missing": [],
+        "elapsed_ms": 1.008
+      },
+      {
+        "id": "Q05",
+        "required": [
+          "lntds_assets",
+          "lntds_analog_data",
+          "lntds_asset_types_measurements"
+        ],
+        "selected": [
+          "lntds_assets",
+          "lntds_analog_data",
+          "lntds_asset_types_measurements",
+          "lntds_asset_types"
+        ],
+        "keywords": [
+          "lntds_compliance_data",
+          "lntds_alarm_events",
+          "lntds_analog_data",
+          "lntds_asset_measurement_extended"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.868
+      },
+      {
+        "id": "Q06",
+        "required": [
+          "lntds_assets",
+          "lntds_analog_data",
+          "lntds_asset_types_measurements"
+        ],
+        "selected": [
+          "lntds_assets",
+          "lntds_analog_data",
+          "lntds_asset_types_measurements",
+          "lntds_asset_types"
+        ],
+        "keywords": [
+          "lntds_compliance_data",
+          "lntds_analog_data",
+          "lntds_asset_types_measurements",
+          "lntds_discrete_data"
+        ],
+        "missing": [],
+        "elapsed_ms": 1.14
+      },
+      {
+        "id": "Q07",
+        "required": [
+          "lntds_assets",
+          "lntds_discrete_data",
+          "lntds_asset_measurement_extended",
+          "lntds_asset_types_measurements"
+        ],
+        "selected": [
+          "lntds_assets",
+          "lntds_discrete_data",
+          "lntds_asset_measurement_extended",
+          "lntds_asset_types_measurements"
+        ],
+        "keywords": [
+          "lntds_asset_status",
+          "lntds_asset_status_codes"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.745
+      },
+      {
+        "id": "Q08",
+        "required": [
+          "lntds_assets",
+          "lntds_analog_data",
+          "lntds_asset_types_measurements",
+          "lntds_asset_meas_map"
+        ],
+        "selected": [
+          "lntds_analog_data",
+          "lntds_assets",
+          "lntds_asset_types_measurements",
+          "lntds_asset_meas_map"
+        ],
+        "keywords": [
+          "lntds_compliance_data",
+          "lntds_analog_data",
+          "lntds_asset_types_measurements",
+          "lntds_discrete_data"
+        ],
+        "missing": [],
+        "elapsed_ms": 1.252
+      },
+      {
+        "id": "Q09",
+        "required": [
+          "lntds_alarm_notifications_history"
+        ],
+        "selected": [
+          "lntds_alarm_notifications",
+          "lntds_alarm_notifications_history",
+          "lntds_alarm_configuration"
+        ],
+        "keywords": [
+          "lntds_alarm_notifications_history",
+          "lntds_alarm_events",
+          "lntds_alarm_notifications",
+          "lntds_alarm_configuration"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.636
+      },
+      {
+        "id": "Q10",
+        "required": [
+          "lntds_alarm_configuration"
+        ],
+        "selected": [
+          "lntds_alarm_configuration"
+        ],
+        "keywords": [
+          "lntds_alarm_configuration",
+          "lntds_alarm_events",
+          "lntds_alarm_notifications",
+          "lntds_alarm_notifications_history"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.545
+      },
+      {
+        "id": "Q11",
+        "required": [
+          "lntds_alarm_notifications"
+        ],
+        "selected": [
+          "lntds_alarm_notifications",
+          "lntds_alarm_configuration"
+        ],
+        "keywords": [],
+        "missing": [],
+        "elapsed_ms": 0.86
+      },
+      {
+        "id": "Q12",
+        "required": [
+          "lntds_assets"
+        ],
+        "selected": [
+          "lntds_assets",
+          "lntds_asset_types"
+        ],
+        "keywords": [
+          "lntds_assets",
+          "lntds_asset_types"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.587
+      },
+      {
+        "id": "Q13",
+        "required": [
+          "lntds_assets",
+          "lntds_asset_types"
+        ],
+        "selected": [
+          "lntds_asset_types",
+          "lntds_assets"
+        ],
+        "keywords": [
+          "lntds_asset_types",
+          "lntds_asset_types_measurements"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.631
+      },
+      {
+        "id": "Q14",
+        "required": [
+          "lntds_assets",
+          "lntds_asset_meas_uom_map",
+          "lntds_asset_types_measurements"
+        ],
+        "selected": [
+          "lntds_asset_types_measurements",
+          "lntds_assets",
+          "lntds_asset_meas_uom_map",
+          "lntds_asset_meas_map"
+        ],
+        "keywords": [
+          "lntds_alarm_configuration",
+          "lntds_alarm_events",
+          "lntds_analog_data",
+          "lntds_asset_meas_map"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.963
+      },
+      {
+        "id": "Q15",
+        "required": [
+          "lntds_assets",
+          "lntds_discrete_data",
+          "lntds_asset_types_measurements"
+        ],
+        "selected": [
+          "lntds_assets",
+          "lntds_discrete_data",
+          "lntds_asset_types_measurements",
+          "lntds_asset_types"
+        ],
+        "keywords": [
+          "lntds_alarm_notifications",
+          "lntds_alarm_notifications_history",
+          "lntds_asset_types_measurements",
+          "lntds_discrete_data"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.639
+      },
+      {
+        "id": "Q16",
+        "required": [
+          "lntds_assets",
+          "lntds_event_source"
+        ],
+        "selected": [
+          "lntds_assets",
+          "lntds_event_source",
+          "lntds_asset_types"
+        ],
+        "keywords": [
+          "lntds_event_source"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.609
+      },
+      {
+        "id": "Q17",
+        "required": [
+          "lntds_assets",
+          "lntds_latest_data"
+        ],
+        "selected": [
+          "lntds_assets",
+          "lntds_latest_data",
+          "lntds_asset_types_measurements",
+          "lntds_asset_types"
+        ],
+        "keywords": [
+          "lntds_latest_data",
+          "lntds_analog_data",
+          "lntds_discrete_data"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.662
+      },
+      {
+        "id": "Q18",
+        "required": [
+          "lntds_compliance_data"
+        ],
+        "selected": [
+          "lntds_compliance_data"
+        ],
+        "keywords": [
+          "lntds_compliance_data"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.575
+      },
+      {
+        "id": "Q19",
+        "required": [
+          "lntds_asset_measurement_extended",
+          "lntds_asset_types_measurements",
+          "lntds_assets"
+        ],
+        "selected": [
+          "lntds_discrete_data",
+          "lntds_assets",
+          "lntds_asset_types_measurements",
+          "lntds_asset_measurement_extended"
+        ],
+        "keywords": [
+          "lntds_asset_types_measurements",
+          "lntds_discrete_data"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.792
+      },
+      {
+        "id": "Q20",
+        "required": [
+          "lntds_assets",
+          "lntds_analog_data",
+          "lntds_asset_types_measurements"
+        ],
+        "selected": [
+          "lntds_assets",
+          "lntds_analog_data",
+          "lntds_asset_types_measurements",
+          "lntds_asset_types"
+        ],
+        "keywords": [
+          "lntds_analog_data",
+          "lntds_compliance_data",
+          "lntds_discrete_data",
+          "lntds_latest_data"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.651
+      },
+      {
+        "id": "Q21",
+        "required": [
+          "lntds_assets",
+          "lntds_asset_meas_map",
+          "lntds_asset_types_measurements"
+        ],
+        "selected": [
+          "lntds_assets",
+          "lntds_asset_types_measurements",
+          "lntds_asset_meas_map",
+          "lntds_asset_types"
+        ],
+        "keywords": [
+          "lntds_alarm_configuration",
+          "lntds_alarm_events",
+          "lntds_analog_data",
+          "lntds_asset_meas_map"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.677
+      },
+      {
+        "id": "Q22",
+        "required": [
+          "lntds_assets",
+          "lntds_discrete_data",
+          "lntds_asset_measurement_extended",
+          "lntds_asset_types_measurements"
+        ],
+        "selected": [
+          "lntds_assets",
+          "lntds_discrete_data",
+          "lntds_asset_measurement_extended",
+          "lntds_asset_types_measurements"
+        ],
+        "keywords": [],
+        "missing": [],
+        "elapsed_ms": 0.618
+      },
+      {
+        "id": "Q23",
+        "required": [
+          "lntds_analog_data"
+        ],
+        "selected": [
+          "lntds_analog_data",
+          "lntds_asset_types_measurements",
+          "lntds_assets"
+        ],
+        "keywords": [
+          "lntds_analog_data",
+          "lntds_discrete_data",
+          "lntds_latest_data"
+        ],
+        "missing": [],
+        "elapsed_ms": 0.889
+      },
+      {
+        "id": "Q24",
+        "required": [
+          "lntds_alarm_events",
+          "lntds_alarm_configuration"
+        ],
+        "selected": [
+          "lntds_alarm_events",
+          "lntds_alarm_configuration"
+        ],
+        "keywords": [],
+        "missing": [],
+        "elapsed_ms": 0.579
+      },
+      {
+        "id": "Q25",
+        "required": [
+          "lntds_assets",
+          "lntds_asset_status",
+          "lntds_asset_status_codes"
+        ],
+        "selected": [
+          "lntds_assets",
+          "lntds_asset_status",
+          "lntds_asset_status_codes",
+          "lntds_discrete_data"
+        ],
+        "keywords": [
+          "lntds_asset_status",
+          "lntds_asset_status_codes"
+        ],
+        "missing": [],
+        "elapsed_ms": 1.025
+      }
+    ],
+    "pass": true
+  },
+  "live_synthetic": null,
+  "pass": true
+}

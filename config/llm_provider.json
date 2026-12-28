@@ -1,0 +1,41 @@
+{
+  "planner": {
+    "description": "Understand intent, resolve ambiguity and plan the request.",
+    "provider": "openai",
+    "model": "IFM/K2-Horizon-375B-A23B",
+    "base_url": "https://api.ifm.ai/v1",
+    "temperature": 0.0,
+    "context_window": 512000,
+    "max_input_tokens": 16384,
+    "max_output_tokens": 2048,
+    "timeout_seconds": 30,
+    "input_usd_per_million": 0.10,
+    "output_usd_per_million": 1.00
+  },
+  "sql_generator": {
+    "description": "Generate or repair a read-only PostgreSQL query from the approved plan.",
+    "provider": "openai",
+    "model": "IFM/K2-Horizon-375B-A23B",
+    "base_url": "https://api.ifm.ai/v1",
+    "temperature": 0.0,
+    "context_window": 512000,
+    "max_input_tokens": 16384,
+    "max_output_tokens": 4096,
+    "timeout_seconds": 30,
+    "input_usd_per_million": 0.10,
+    "output_usd_per_million": 1.00
+  },
+  "summarizer": {
+    "description": "Summarize the returned data and its limitations in English.",
+    "provider": "openai",
+    "model": "IFM/K2-Horizon-375B-A23B",
+    "base_url": "https://api.ifm.ai/v1",
+    "temperature": 0.0,
+    "context_window": 512000,
+    "max_input_tokens": 16384,
+    "max_output_tokens": 1024,
+    "timeout_seconds": 30,
+    "input_usd_per_million": 0.10,
+    "output_usd_per_million": 1.00
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "evidence": "Chrome DOM, independent Python UI and API processes, synthetic PostgreSQL",
+  "checks": {
+    "offline": true,
+    "logos": true,
+    "static_only": true,
+    "reconnected": true,
+    "cookie": true,
+    "preview": true,
+    "private": true,
+    "csv": true,
+    "filter_sort_page": true,
+    "reset": true,
+    "isolation": true,
+    "mobile_reload": true,
+    "independent_ui": true,
+    "persisted_history": true,
+    "restart_expiry": true,
+    "clear_cancel": true,
+    "cleared": true,
+    "stop_scripted": true,
+    "idle_browser_clock": true,
+    "resume": true,
+    "new_chat": true,
+    "no_page_errors": true
+  },
+  "real_llm_calls": 0,
+  "pass": true
+}

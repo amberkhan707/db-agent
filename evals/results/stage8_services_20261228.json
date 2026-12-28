@@ -1,0 +1,17 @@
+{
+  "evidence": "Chrome, temporary Nginx and Uvicorn, local synthetic PostgreSQL",
+  "checks": {
+    "offline": true,
+    "logos": true,
+    "static_only": true,
+    "cookie": true,
+    "proxy_query": true,
+    "download": true,
+    "isolation": true,
+    "independent_ui": true,
+    "persisted_history": true,
+    "restart_expiry": true
+  },
+  "real_llm_calls": 0,
+  "pass": true
+}

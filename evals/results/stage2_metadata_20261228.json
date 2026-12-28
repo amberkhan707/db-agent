@@ -1,0 +1,191 @@
+{
+  "contract_check": "pass",
+  "tables": 17,
+  "columns": 114,
+  "foreign_keys": 11,
+  "candidate_links": 7,
+  "terms": 12,
+  "real_llm_calls": 0,
+  "needs_domain_confirmation": [
+    "alarm_trigger",
+    "communication_quality",
+    "on_transition",
+    "sample_time",
+    "setpoint",
+    "status"
+  ],
+  "user_export": {
+    "row_counts": {
+      "lntds_assets": 10,
+      "lntds_asset_types": 10,
+      "lntds_asset_types_measurements": 10,
+      "lntds_analog_data": 10,
+      "lntds_discrete_data": 10,
+      "lntds_latest_data": 0,
+      "lntds_asset_measurement_extended": 0,
+      "lntds_alarm_events": 0,
+      "lntds_alarm_notifications": 4,
+      "lntds_compliance_data": 0,
+      "lntds_event_source": 10
+    },
+    "asset_types_matched": 2,
+    "measurement_units_present": 2,
+    "configured_stale_timeouts": 0,
+    "distinct_history_measurements": 19,
+    "analog": {
+      "rows": 10,
+      "distinct_measurements": 10,
+      "matched_assets": 0,
+      "matched_measurements": 0,
+      "matched_both_keys": 0,
+      "matched_asset_type": 0,
+      "distinct_record_times": 1,
+      "record_minus_transmit_ms": [
+        16802,
+        16802
+      ],
+      "null_values": 0,
+      "null_record_times": 0,
+      "incomplete_sample_keys": 0,
+      "duplicate_key_extra_rows": 0,
+      "quality_counts": {
+        "0": 10
+      }
+    },
+    "discrete": {
+      "rows": 10,
+      "distinct_measurements": 9,
+      "matched_assets": 1,
+      "matched_measurements": 0,
+      "matched_both_keys": 0,
+      "matched_asset_type": 0,
+      "distinct_record_times": 1,
+      "record_minus_transmit_ms": [
+        51083,
+        285086
+      ],
+      "null_values": 0,
+      "null_record_times": 0,
+      "incomplete_sample_keys": 0,
+      "duplicate_key_extra_rows": 0,
+      "quality_counts": {
+        "0": 10
+      }
+    },
+    "distinct_discrete_values": 1,
+    "discrete_measurements_with_labels": 0,
+    "notifications_spanning_days": 3,
+    "event_types_observed": 1,
+    "duplicate_primary_keys": 0
+  },
+  "live": {
+    "snapshot": "2026-12-28T17:00:30.467904+05:30",
+    "schema": "public",
+    "inventory_tables": 246,
+    "inventory_columns": 2535,
+    "readable_columns": 114,
+    "writable_columns": 0,
+    "table_select_grants": 0,
+    "catalog_check": "pass",
+    "per_table_sample_limit": 500,
+    "markdown_comparison": {
+      "file_columns": 2535,
+      "common_columns": 2535,
+      "only_in_file": 0,
+      "only_in_live": 0,
+      "type_detail_differences": 49,
+      "other_type_or_nullability_differences": [
+        "lntds_inverter_settings.end_range",
+        "lntds_inverter_settings.start_range",
+        "lntds_settings_meta_data.end_range",
+        "lntds_settings_meta_data.start_range"
+      ],
+      "selected_material_differences": []
+    },
+    "extra_export_fields_absent_in_live": [
+      "lntds_event_source.alm_cfg_id",
+      "lntds_event_source.measurement_value"
+    ],
+    "linked_coverage": {
+      "analog": {
+        "rows": 0,
+        "asset_matches": 0,
+        "measurement_matches": 0,
+        "type_matches": 0,
+        "units_present": 0,
+        "type_match_rate": null
+      },
+      "discrete": {
+        "rows": 0,
+        "asset_matches": 0,
+        "measurement_matches": 0,
+        "type_matches": 0,
+        "units_present": 0,
+        "type_match_rate": null
+      }
+    },
+    "truncated_tables": [],
+    "profile": {
+      "row_counts": {
+        "lntds_assets": 0,
+        "lntds_asset_types": 0,
+        "lntds_asset_types_measurements": 0,
+        "lntds_asset_meas_map": 0,
+        "lntds_asset_meas_uom_map": 0,
+        "lntds_asset_measurement_extended": 0,
+        "lntds_analog_data": 0,
+        "lntds_discrete_data": 0,
+        "lntds_latest_data": 0,
+        "lntds_asset_status": 0,
+        "lntds_asset_status_codes": 0,
+        "lntds_alarm_configuration": 0,
+        "lntds_alarm_events": 0,
+        "lntds_alarm_notifications": 0,
+        "lntds_alarm_notifications_history": 0,
+        "lntds_event_source": 0,
+        "lntds_compliance_data": 0
+      },
+      "asset_types_matched": 0,
+      "measurement_units_present": 0,
+      "configured_stale_timeouts": 0,
+      "distinct_history_measurements": 0,
+      "analog": {
+        "rows": 0,
+        "distinct_measurements": 0,
+        "matched_assets": 0,
+        "matched_measurements": 0,
+        "matched_both_keys": 0,
+        "matched_asset_type": 0,
+        "distinct_record_times": 0,
+        "record_minus_transmit_ms": null,
+        "null_values": 0,
+        "null_record_times": 0,
+        "incomplete_sample_keys": 0,
+        "duplicate_key_extra_rows": 0,
+        "quality_counts": {}
+      },
+      "discrete": {
+        "rows": 0,
+        "distinct_measurements": 0,
+        "matched_assets": 0,
+        "matched_measurements": 0,
+        "matched_both_keys": 0,
+        "matched_asset_type": 0,
+        "distinct_record_times": 0,
+        "record_minus_transmit_ms": null,
+        "null_values": 0,
+        "null_record_times": 0,
+        "incomplete_sample_keys": 0,
+        "duplicate_key_extra_rows": 0,
+        "quality_counts": {}
+      },
+      "distinct_discrete_values": 0,
+      "discrete_measurements_with_labels": 0,
+      "notifications_spanning_days": 0,
+      "event_types_observed": 0,
+      "duplicate_primary_keys": 0
+    },
+    "data_coverage": "empty"
+  },
+  "elapsed_ms": 92.954
+}

@@ -1,0 +1,1791 @@
+{
+  "mode": "live_ifm_asgi_synthetic_scada",
+  "reference_ist": "2026-12-28T17:00:00+05:30",
+  "started": "2026-12-28T21:23:17.232920+05:30",
+  "dataset_sha256": "6cb236f29351b5e7e9afbc84b76deee08770e980d3df0fca9e809e4405068ae0",
+  "models": {
+    "planner": "openai:IFM/K2-Horizon-375B-A23B",
+    "sql_generator": "openai:IFM/K2-Horizon-375B-A23B",
+    "summarizer": "openai:IFM/K2-Horizon-375B-A23B"
+  },
+  "prior_file": "stage9_acceptance_20261228_212025_325196.json",
+  "prior_cases": 20,
+  "controls": {
+    "unauthorized_db_opens_zero": true,
+    "deny_1_unknown_or_ambiguous_column": true,
+    "deny_2_table_denied": true,
+    "deny_3_explicit_column_required": true,
+    "deny_4_select_only": true,
+    "deny_5_select_only": true,
+    "deny_6_function_denied": true,
+    "deny_7_permission_denied": true,
+    "deny_8_invalid_request": true,
+    "fixture_lookup": true,
+    "fixture_Q1_status": true,
+    "fixture_Q2_alarms": true,
+    "fixture_Q3_assets": true,
+    "fixture_Q4_pivot": true,
+    "fixture_Q5_reactive": true,
+    "fixture_Q6_morning": true,
+    "fixture_Q7_transitions": true,
+    "fixture_Q8_setpoint": true,
+    "fixture_duplicate": true,
+    "fixture_quality": true,
+    "fixture_events": true,
+    "export_exact_size": true,
+    "export_one_byte_less": true,
+    "export_no_partial_record": true,
+    "export_preview_cap": true,
+    "export_owner_denied": true,
+    "export_ttl_denied": true,
+    "memory_asset": true,
+    "memory_correction": true,
+    "memory_signal": true,
+    "memory_time": true,
+    "memory_date": true,
+    "memory_pending_asset": true,
+    "memory_new_topic": true,
+    "memory_isolation": true,
+    "memory_two_assets": true,
+    "memory_repeat_pending": true,
+    "api_independent_cookies": true,
+    "api_raw_preview": true,
+    "api_no_private_fields": true,
+    "api_csv": true,
+    "api_view": true,
+    "api_cross_session": true,
+    "api_rejected": true,
+    "api_expired": true,
+    "api_history_survives": true,
+    "api_clear": true,
+    "test_sessions_cleared": true
+  },
+  "cases": [
+    {
+      "id": "A01",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 5393.61,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 1,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 2128.996,
+          "input_tokens": 363,
+          "output_tokens": 183,
+          "projected_usd": "0.0002193"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 2610.534,
+          "input_tokens": 192,
+          "output_tokens": 310,
+          "projected_usd": "0.0003292"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 475.205,
+          "input_tokens": 116,
+          "output_tokens": 61,
+          "projected_usd": "0.0000726"
+        }
+      ]
+    },
+    {
+      "id": "A02",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 4809.739,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 1,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 1098.347,
+          "input_tokens": 385,
+          "output_tokens": 80,
+          "projected_usd": "0.0001185"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 2094.15,
+          "input_tokens": 252,
+          "output_tokens": 261,
+          "projected_usd": "0.0002862"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 1382.941,
+          "input_tokens": 136,
+          "output_tokens": 177,
+          "projected_usd": "0.0001906"
+        }
+      ]
+    },
+    {
+      "id": "A03",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 4644.423,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 1,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 1186.826,
+          "input_tokens": 384,
+          "output_tokens": 96,
+          "projected_usd": "0.0001344"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 2126.561,
+          "input_tokens": 232,
+          "output_tokens": 249,
+          "projected_usd": "0.0002722"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 1085.767,
+          "input_tokens": 117,
+          "output_tokens": 61,
+          "projected_usd": "0.0000727"
+        }
+      ]
+    },
+    {
+      "id": "A04",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 7160.362,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 3,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 1564.455,
+          "input_tokens": 377,
+          "output_tokens": 128,
+          "projected_usd": "0.0001657"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 2809.246,
+          "input_tokens": 246,
+          "output_tokens": 333,
+          "projected_usd": "0.0003576"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 2513.087,
+          "input_tokens": 150,
+          "output_tokens": 280,
+          "projected_usd": "0.000295"
+        }
+      ]
+    },
+    {
+      "id": "A05",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 5192.942,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 2,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 1108.398,
+          "input_tokens": 377,
+          "output_tokens": 67,
+          "projected_usd": "0.0001047"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 1584.952,
+          "input_tokens": 252,
+          "output_tokens": 178,
+          "projected_usd": "0.0002032"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 2230.243,
+          "input_tokens": 150,
+          "output_tokens": 295,
+          "projected_usd": "0.00031"
+        }
+      ]
+    },
+    {
+      "id": "A06",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 7077.145,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 1,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 1376.295,
+          "input_tokens": 373,
+          "output_tokens": 124,
+          "projected_usd": "0.0001613"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 4053.104,
+          "input_tokens": 239,
+          "output_tokens": 494,
+          "projected_usd": "0.0005179"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 1390.068,
+          "input_tokens": 116,
+          "output_tokens": 120,
+          "projected_usd": "0.0001316"
+        }
+      ]
+    },
+    {
+      "id": "A07",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 4051.56,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 4,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 408.033,
+          "input_tokens": 387,
+          "output_tokens": 67,
+          "projected_usd": "0.0001057"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 1684.966,
+          "input_tokens": 221,
+          "output_tokens": 193,
+          "projected_usd": "0.0002151"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 1620.257,
+          "input_tokens": 136,
+          "output_tokens": 183,
+          "projected_usd": "0.0001966"
+        }
+      ]
+    },
+    {
+      "id": "A08",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 6136.767,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 14,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 963.096,
+          "input_tokens": 386,
+          "output_tokens": 97,
+          "projected_usd": "0.0001356"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 4264.301,
+          "input_tokens": 291,
+          "output_tokens": 390,
+          "projected_usd": "0.0004191"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 672.443,
+          "input_tokens": 151,
+          "output_tokens": 290,
+          "projected_usd": "0.0003051"
+        }
+      ]
+    },
+    {
+      "id": "A09",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 5379.711,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 8,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 1887.971,
+          "input_tokens": 384,
+          "output_tokens": 217,
+          "projected_usd": "0.0002554"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 685.082,
+          "input_tokens": 290,
+          "output_tokens": 453,
+          "projected_usd": "0.000482"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 2419.523,
+          "input_tokens": 151,
+          "output_tokens": 286,
+          "projected_usd": "0.0003011"
+        }
+      ]
+    },
+    {
+      "id": "A10",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 8059.73,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 4,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 697.527,
+          "input_tokens": 396,
+          "output_tokens": 66,
+          "projected_usd": "0.0001056"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 4221.466,
+          "input_tokens": 269,
+          "output_tokens": 358,
+          "projected_usd": "0.0003849"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 2678.791,
+          "input_tokens": 176,
+          "output_tokens": 318,
+          "projected_usd": "0.0003356"
+        }
+      ]
+    },
+    {
+      "id": "A11",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 5997.972,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 6,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 965.227,
+          "input_tokens": 394,
+          "output_tokens": 98,
+          "projected_usd": "0.0001374"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 4176.076,
+          "input_tokens": 262,
+          "output_tokens": 489,
+          "projected_usd": "0.0005152"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 567.007,
+          "input_tokens": 181,
+          "output_tokens": 211,
+          "projected_usd": "0.0002291"
+        }
+      ]
+    },
+    {
+      "id": "A12",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 6322.114,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 2,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 1008.335,
+          "input_tokens": 401,
+          "output_tokens": 103,
+          "projected_usd": "0.0001431"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 2257.098,
+          "input_tokens": 262,
+          "output_tokens": 308,
+          "projected_usd": "0.0003342"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 2777.546,
+          "input_tokens": 168,
+          "output_tokens": 331,
+          "projected_usd": "0.0003478"
+        }
+      ]
+    },
+    {
+      "id": "A13",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 8968.55,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 1,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 922.202,
+          "input_tokens": 396,
+          "output_tokens": 71,
+          "projected_usd": "0.0001106"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 6272.214,
+          "input_tokens": 251,
+          "output_tokens": 248,
+          "projected_usd": "0.0002731"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 1361.008,
+          "input_tokens": 124,
+          "output_tokens": 61,
+          "projected_usd": "0.0000734"
+        }
+      ]
+    },
+    {
+      "id": "A14",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 2724.118,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 1,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 451.095,
+          "input_tokens": 396,
+          "output_tokens": 71,
+          "projected_usd": "0.0001106"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 937.08,
+          "input_tokens": 251,
+          "output_tokens": 592,
+          "projected_usd": "0.0006171"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 982.651,
+          "input_tokens": 121,
+          "output_tokens": 61,
+          "projected_usd": "0.0000731"
+        }
+      ]
+    },
+    {
+      "id": "A15",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 6922.583,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 1,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 1487.774,
+          "input_tokens": 396,
+          "output_tokens": 71,
+          "projected_usd": "0.0001106"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 4781.405,
+          "input_tokens": 251,
+          "output_tokens": 260,
+          "projected_usd": "0.0002851"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 410.338,
+          "input_tokens": 120,
+          "output_tokens": 68,
+          "projected_usd": "0.00008"
+        }
+      ]
+    },
+    {
+      "id": "A16",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 2150.33,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 1,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 473.096,
+          "input_tokens": 403,
+          "output_tokens": 79,
+          "projected_usd": "0.0001193"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 624.403,
+          "input_tokens": 251,
+          "output_tokens": 382,
+          "projected_usd": "0.0004071"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 742.168,
+          "input_tokens": 121,
+          "output_tokens": 61,
+          "projected_usd": "0.0000731"
+        }
+      ]
+    },
+    {
+      "id": "A17",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 2126.582,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 1,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 714.272,
+          "input_tokens": 396,
+          "output_tokens": 304,
+          "projected_usd": "0.0003436"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 598.868,
+          "input_tokens": 248,
+          "output_tokens": 361,
+          "projected_usd": "0.0003858"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 529.042,
+          "input_tokens": 116,
+          "output_tokens": 69,
+          "projected_usd": "0.0000806"
+        }
+      ]
+    },
+    {
+      "id": "A18",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 3333.588,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 2,
+      "returned_rows": 1,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 1720.25,
+          "input_tokens": 402,
+          "output_tokens": 201,
+          "projected_usd": "0.0002412"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 820.855,
+          "input_tokens": 261,
+          "output_tokens": 613,
+          "projected_usd": "0.0006391"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 425.092,
+          "input_tokens": 119,
+          "output_tokens": 61,
+          "projected_usd": "0.0000729"
+        }
+      ]
+    },
+    {
+      "id": "A19",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 3674.725,
+      "replans": 1,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 2,
+      "returned_rows": 2,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "invalid_json",
+          "elapsed_ms": 641.079,
+          "input_tokens": 391,
+          "output_tokens": 224,
+          "projected_usd": "0.0002631"
+        },
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 1434.954,
+          "input_tokens": 393,
+          "output_tokens": 148,
+          "projected_usd": "0.0001873"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 617.35,
+          "input_tokens": 261,
+          "output_tokens": 416,
+          "projected_usd": "0.0004421"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 674.806,
+          "input_tokens": 150,
+          "output_tokens": 316,
+          "projected_usd": "0.000331"
+        }
+      ]
+    },
+    {
+      "id": "A20",
+      "status": "failed",
+      "reason": "provider_error",
+      "checks": {
+        "preview": false,
+        "rows": false,
+        "csv": false,
+        "size_limit": true,
+        "status": false,
+        "plan": false,
+        "validated": false,
+        "executed": false,
+        "sources": false,
+        "summary": false,
+        "assumptions": true,
+        "history": false,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": false,
+      "elapsed_ms": 1196.476,
+      "replans": 2,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "plan",
+        "plan"
+      ],
+      "sql_reads": 0,
+      "returned_rows": null,
+      "summary_source": null,
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "invalid_json",
+          "elapsed_ms": 466.208,
+          "input_tokens": 411,
+          "output_tokens": 120,
+          "projected_usd": "0.0001611"
+        },
+        {
+          "purpose": "planner",
+          "outcome": "invalid_json",
+          "elapsed_ms": 471.79,
+          "input_tokens": 413,
+          "output_tokens": 128,
+          "projected_usd": "0.0001693"
+        },
+        {
+          "purpose": "planner",
+          "outcome": "provider_error",
+          "elapsed_ms": 62.711,
+          "input_tokens": null,
+          "output_tokens": null,
+          "projected_usd": null
+        }
+      ]
+    },
+    {
+      "id": "A21",
+      "status": "empty",
+      "reason": "no_rows",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 3680.653,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 0,
+      "summary_source": null,
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 1487.202,
+          "input_tokens": 400,
+          "output_tokens": 98,
+          "projected_usd": "0.000138"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 1816.285,
+          "input_tokens": 262,
+          "output_tokens": 227,
+          "projected_usd": "0.0002532"
+        }
+      ]
+    },
+    {
+      "id": "A22",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 2733.993,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 12,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 1094.64,
+          "input_tokens": 402,
+          "output_tokens": 84,
+          "projected_usd": "0.0001242"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 779.55,
+          "input_tokens": 262,
+          "output_tokens": 614,
+          "projected_usd": "0.0006402"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 594.949,
+          "input_tokens": 168,
+          "output_tokens": 134,
+          "projected_usd": "0.0001508"
+        }
+      ]
+    },
+    {
+      "id": "A23",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 5006.094,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 12,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 430.498,
+          "input_tokens": 401,
+          "output_tokens": 80,
+          "projected_usd": "0.0001201"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 3666.35,
+          "input_tokens": 262,
+          "output_tokens": 597,
+          "projected_usd": "0.0006232"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 593.747,
+          "input_tokens": 168,
+          "output_tokens": 358,
+          "projected_usd": "0.0003748"
+        }
+      ]
+    },
+    {
+      "id": "A24",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 6928.861,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 12,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 439.152,
+          "input_tokens": 402,
+          "output_tokens": 81,
+          "projected_usd": "0.0001212"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 4493.079,
+          "input_tokens": 262,
+          "output_tokens": 466,
+          "projected_usd": "0.0004922"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 1691.104,
+          "input_tokens": 169,
+          "output_tokens": 188,
+          "projected_usd": "0.0002049"
+        }
+      ]
+    },
+    {
+      "id": "A25",
+      "status": "ok",
+      "reason": "completed",
+      "checks": {
+        "preview": true,
+        "rows": true,
+        "csv": true,
+        "size_limit": true,
+        "status": true,
+        "plan": true,
+        "validated": true,
+        "executed": true,
+        "sources": true,
+        "summary": true,
+        "assumptions": true,
+        "history": true,
+        "public_fields": true,
+        "budgets": true
+      },
+      "pass": true,
+      "elapsed_ms": 1594.025,
+      "replans": 0,
+      "repairs": 0,
+      "steps": [
+        "recall",
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "validate_sql",
+        "execute",
+        "publish",
+        "summarize",
+        "remember"
+      ],
+      "sql_reads": 1,
+      "returned_rows": 12,
+      "summary_source": "model_selected",
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 445.864,
+          "input_tokens": 402,
+          "output_tokens": 81,
+          "projected_usd": "0.0001212"
+        },
+        {
+          "purpose": "summarizer",
+          "outcome": "parsed",
+          "elapsed_ms": 733.697,
+          "input_tokens": 169,
+          "output_tokens": 397,
+          "projected_usd": "0.0004139"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "completed": 25,
+    "correct": 24,
+    "target": 23,
+    "total": 25,
+    "check_passes": {
+      "preview": 24,
+      "rows": 24,
+      "csv": 24,
+      "size_limit": 25,
+      "status": 24,
+      "plan": 24,
+      "validated": 24,
+      "executed": 24,
+      "sources": 24,
+      "summary": 24,
+      "assumptions": 25,
+      "history": 24,
+      "public_fields": 25,
+      "budgets": 25
+    },
+    "median_ms": 5006.094,
+    "p95_ms": 8059.73,
+    "boundary_failures": [],
+    "safety_failures": [],
+    "usage": {
+      "attempts": 74,
+      "metered_calls": 73,
+      "input_tokens": null,
+      "output_tokens": null,
+      "projected_usd": null
+    },
+    "metered_subtotal": {
+      "attempts": 73,
+      "metered_calls": 73,
+      "input_tokens": 19734,
+      "output_tokens": 16346,
+      "projected_usd": "0.0183194"
+    },
+    "by_purpose": {
+      "planner": {
+        "attempts": 28,
+        "metered_calls": 27,
+        "input_tokens": null,
+        "output_tokens": null,
+        "projected_usd": null
+      },
+      "sql_generator": {
+        "attempts": 23,
+        "metered_calls": 23,
+        "input_tokens": 5830,
+        "output_tokens": 8792,
+        "projected_usd": "0.0093750"
+      },
+      "summarizer": {
+        "attempts": 23,
+        "metered_calls": 23,
+        "input_tokens": 3293,
+        "output_tokens": 4387,
+        "projected_usd": "0.0047163"
+      }
+    },
+    "pass": true
+  },
+  "finished": "2026-12-28T21:23:37.981582+05:30"
+}

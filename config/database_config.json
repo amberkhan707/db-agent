@@ -1,0 +1,182 @@
+{
+  "historian": {
+    "engine": "postgresql",
+    "server_major": 17,
+    "access": "read_only",
+    "host": "127.0.0.1",
+    "port": 5432,
+    "database": "ScadaDB",
+    "schema_name": "public",
+    "timezone": "Asia/Kolkata",
+    "sslmode": "prefer",
+    "connect_timeout_seconds": 5,
+    "statement_timeout_ms": 15000,
+    "pool_min": 1,
+    "pool_max": 3,
+    "allowed_columns": {
+      "lntds_assets": [
+        "asset_id",
+        "asset_class",
+        "asset_name",
+        "asset_alias",
+        "location",
+        "asset_type_seq",
+        "is_virtual"
+      ],
+      "lntds_asset_types": [
+        "asset_type_seq",
+        "asset_type_name",
+        "is_virtual"
+      ],
+      "lntds_asset_types_measurements": [
+        "id",
+        "asset_type_seq",
+        "measurement_name",
+        "display_measurement_name",
+        "asset_tag_name",
+        "measurement_class",
+        "measurement_type",
+        "uom",
+        "to_historize",
+        "change_criteria",
+        "historize_time_interval_seconds",
+        "stale_data_timeout",
+        "discrete_time_interval_seconds"
+      ],
+      "lntds_asset_meas_map": [
+        "id",
+        "asset_id",
+        "measurement_id",
+        "meas_description"
+      ],
+      "lntds_asset_meas_uom_map": [
+        "id",
+        "asset_id",
+        "measurement_name",
+        "uom"
+      ],
+      "lntds_asset_measurement_extended": [
+        "id",
+        "meas_id",
+        "value",
+        "interprete_map"
+      ],
+      "lntds_analog_data": [
+        "id",
+        "asset_id",
+        "measurement_id",
+        "record_timestamp",
+        "transmit_timestamp",
+        "measurement_value",
+        "quality"
+      ],
+      "lntds_discrete_data": [
+        "id",
+        "asset_id",
+        "measurement_id",
+        "record_timestamp",
+        "transmit_timestamp",
+        "measurement_value",
+        "quality"
+      ],
+      "lntds_latest_data": [
+        "id",
+        "asset_id",
+        "transmit_timestamp",
+        "record_timestamp",
+        "measurement_name",
+        "measurement_value",
+        "unit_of_measurement",
+        "quality",
+        "measurement_type"
+      ],
+      "lntds_asset_status": [
+        "id",
+        "asset_id",
+        "status_code",
+        "status_timestamp"
+      ],
+      "lntds_asset_status_codes": [
+        "status_code",
+        "status_code_group"
+      ],
+      "lntds_alarm_configuration": [
+        "id",
+        "name",
+        "measurement_name",
+        "is_enabled"
+      ],
+      "lntds_alarm_events": [
+        "id",
+        "alarm_id",
+        "alarm_notification_id",
+        "occurrence_timestamp_datetime",
+        "measurement_name",
+        "measurement_value",
+        "alarm_source"
+      ],
+      "lntds_alarm_notifications": [
+        "id",
+        "alarm_id",
+        "alarm_source",
+        "is_acknowledged",
+        "is_cleared",
+        "cleared_timestamp",
+        "first_occurance_timestamp",
+        "last_occurance_timestamp",
+        "notification_count",
+        "alarm_severity"
+      ],
+      "lntds_alarm_notifications_history": [
+        "id",
+        "alarm_notification_id",
+        "alarm_id",
+        "alarm_source",
+        "is_acknowledged",
+        "is_cleared",
+        "cleared_timestamp",
+        "first_occurance_timestamp",
+        "last_occurance_timestamp",
+        "notification_count",
+        "alarm_severity"
+      ],
+      "lntds_event_source": [
+        "event_id",
+        "asset_id",
+        "description",
+        "event_timestamp",
+        "value",
+        "event_type"
+      ],
+      "lntds_compliance_data": [
+        "id",
+        "active_power_set",
+        "reactive_power_set",
+        "power_factor_set",
+        "voltage_set",
+        "frequency_set",
+        "poi_active_power",
+        "poi_reactive_power",
+        "poi_power_factor",
+        "poi_voltage",
+        "poi_frequency",
+        "setpoint_timestamp"
+      ]
+    }
+  },
+  "memory": {
+    "engine": "postgresql",
+    "server_major": 17,
+    "access": "read_write",
+    "host": "127.0.0.1",
+    "port": 5435,
+    "database": "db_agent_state",
+    "schema_name": "public",
+    "timezone": "Asia/Kolkata",
+    "sslmode": "prefer",
+    "connect_timeout_seconds": 5,
+    "statement_timeout_ms": 15000,
+    "pool_min": 1,
+    "pool_max": 3
+  }
+}

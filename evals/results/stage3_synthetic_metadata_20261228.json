@@ -1,0 +1,123 @@
+{
+  "contract_check": "pass",
+  "tables": 17,
+  "columns": 114,
+  "foreign_keys": 11,
+  "candidate_links": 7,
+  "terms": 12,
+  "real_llm_calls": 0,
+  "needs_domain_confirmation": [
+    "alarm_trigger",
+    "communication_quality",
+    "on_transition",
+    "sample_time",
+    "setpoint",
+    "status"
+  ],
+  "live": {
+    "snapshot": "2026-12-28T17:10:44.148136+05:30",
+    "schema": "public",
+    "inventory_tables": 246,
+    "inventory_columns": 2535,
+    "readable_columns": 114,
+    "writable_columns": 0,
+    "table_select_grants": 0,
+    "catalog_check": "pass",
+    "per_table_sample_limit": 500,
+    "linked_coverage": {
+      "analog": {
+        "rows": 500,
+        "asset_matches": 500,
+        "measurement_matches": 500,
+        "type_matches": 500,
+        "units_present": 500,
+        "type_match_rate": 1.0
+      },
+      "discrete": {
+        "rows": 500,
+        "asset_matches": 500,
+        "measurement_matches": 500,
+        "type_matches": 500,
+        "units_present": 500,
+        "type_match_rate": 1.0
+      }
+    },
+    "truncated_tables": [
+      "lntds_analog_data",
+      "lntds_discrete_data"
+    ],
+    "profile": {
+      "row_counts": {
+        "lntds_assets": 3,
+        "lntds_asset_types": 2,
+        "lntds_asset_types_measurements": 5,
+        "lntds_asset_meas_map": 9,
+        "lntds_asset_meas_uom_map": 9,
+        "lntds_asset_measurement_extended": 4,
+        "lntds_analog_data": 500,
+        "lntds_discrete_data": 500,
+        "lntds_latest_data": 9,
+        "lntds_asset_status": 16,
+        "lntds_asset_status_codes": 2,
+        "lntds_alarm_configuration": 1,
+        "lntds_alarm_events": 6,
+        "lntds_alarm_notifications": 2,
+        "lntds_alarm_notifications_history": 2,
+        "lntds_event_source": 13,
+        "lntds_compliance_data": 493
+      },
+      "asset_types_matched": 3,
+      "measurement_units_present": 5,
+      "configured_stale_timeouts": 5,
+      "distinct_history_measurements": 5,
+      "analog": {
+        "rows": 500,
+        "distinct_measurements": 3,
+        "matched_assets": 500,
+        "matched_measurements": 500,
+        "matched_both_keys": 500,
+        "matched_asset_type": 500,
+        "distinct_record_times": 84,
+        "record_minus_transmit_ms": [
+          -2000,
+          -2000
+        ],
+        "null_values": 1,
+        "null_record_times": 0,
+        "incomplete_sample_keys": 0,
+        "duplicate_key_extra_rows": 0,
+        "quality_counts": {
+          "1": 499,
+          "0": 1
+        }
+      },
+      "discrete": {
+        "rows": 500,
+        "distinct_measurements": 2,
+        "matched_assets": 500,
+        "matched_measurements": 500,
+        "matched_both_keys": 500,
+        "matched_asset_type": 500,
+        "distinct_record_times": 167,
+        "record_minus_transmit_ms": [
+          -2000,
+          -2000
+        ],
+        "null_values": 0,
+        "null_record_times": 0,
+        "incomplete_sample_keys": 0,
+        "duplicate_key_extra_rows": 0,
+        "quality_counts": {
+          "1": 500
+        }
+      },
+      "distinct_discrete_values": 2,
+      "discrete_measurements_with_labels": 2,
+      "notifications_spanning_days": 0,
+      "event_types_observed": 1,
+      "duplicate_primary_keys": 0
+    },
+    "data_coverage": "sampled"
+  },
+  "elapsed_ms": 100.293
+}

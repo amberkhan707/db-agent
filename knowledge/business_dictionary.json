@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "table_roles": {
+    "lntds_assets": "Asset master. Resolve the ID, name or alias and retain the asset type.",
+    "lntds_asset_types": "Equipment type names and virtual type flags.",
+    "lntds_asset_types_measurements": "Measurement identifiers, display labels, type, units and recording policy by asset type.",
+    "lntds_asset_meas_map": "Candidate asset-specific measurement associations. Verify the asset ID and avoid fan-out.",
+    "lntds_asset_meas_uom_map": "Potential asset-level unit overrides by measurement name. Conflict precedence is unresolved.",
+    "lntds_asset_measurement_extended": "Candidate mapping from a measurement ID and numeric value to a state label.",
+    "lntds_analog_data": "Numeric historian samples. Multiple measurements may share one timestamp.",
+    "lntds_discrete_data": "Integer state samples. Repeated samples need not represent a new transition.",
+    "lntds_latest_data": "Snapshot candidates by asset and measurement name. The name is not a measurement ID.",
+    "lntds_asset_status": "Status codes attached to an asset and a status timestamp.",
+    "lntds_asset_status_codes": "Groups for asset status codes, separate from measurement values.",
+    "lntds_alarm_configuration": "Alarm definitions. An enabled definition does not establish an occurrence.",
+    "lntds_alarm_events": "Candidate occurrence records. Confirm trigger semantics before counting.",
+    "lntds_alarm_notifications": "Notification state, first and last occurrence fields and acknowledgement.",
+    "lntds_alarm_notifications_history": "Notification history. Do not count together with current notifications without deduplication.",
+    "lntds_event_source": "General events. Event type codes have no approved alarm mapping yet.",
+    "lntds_compliance_data": "Plant setpoints and point-of-interconnection readings. No per-asset identifier."
+  },
+  "candidate_links": [
+    {"source": "lntds_analog_data.asset_id", "target": "lntds_assets.asset_id"},
+    {"source": "lntds_discrete_data.asset_id", "target": "lntds_assets.asset_id"},
+    {"source": "lntds_asset_meas_map.asset_id", "target": "lntds_assets.asset_id"},
+    {"source": "lntds_asset_meas_uom_map.asset_id", "target": "lntds_assets.asset_id"},
+    {"source": "lntds_latest_data.asset_id", "target": "lntds_assets.asset_id"},
+    {"source": "lntds_event_source.asset_id", "target": "lntds_assets.asset_id"},
+    {"source": "lntds_alarm_notifications.alarm_id", "target": "lntds_alarm_configuration.id"}
+  ],
+  "terms": {
+    "asset": {
+      "aliases": ["asset", "equipment", "device", "inverter", "invertor", "statcom"],
+      "fields": ["lntds_assets.asset_id", "lntds_assets.asset_name", "lntds_assets.asset_alias", "lntds_assets.asset_type_seq", "lntds_assets.location", "lntds_asset_types.asset_type_name"],
+      "status": "lookup_required",
+      "rule": "Resolve against the asset master. Never derive the stored ID from a spelling or a zero-padded number. Ask if multiple matches remain."
+    },
+    "active_power": {
+      "aliases": ["active power", "real power"],
+      "fields": ["lntds_asset_types_measurements.measurement_name", "lntds_asset_types_measurements.display_measurement_name", "lntds_analog_data.measurement_id", "lntds_analog_data.measurement_value"],
+      "status": "lookup_required",
+      "rule": "Match the measurement within the resolved asset type and confirm its unit. Keep setpoints separate."
+    },
+    "reactive_power": {
+      "aliases": ["reactive power"],
+      "fields": ["lntds_asset_types_measurements.measurement_name", "lntds_asset_types_measurements.display_measurement_name", "lntds_analog_data.measurement_id", "lntds_analog_data.measurement_value"],
+      "status": "lookup_required",
+      "rule": "Resolve the metric for the asset type. Do not assume an ID or unit."
+    },
+    "unit": {
+      "aliases": ["uom", "unit of measurement"],
+      "fields": ["lntds_asset_types_measurements.uom", "lntds_asset_meas_uom_map.uom", "lntds_latest_data.unit_of_measurement"],
+      "status": "lookup_required",
+      "rule": "Preserve source values without multiplying. Do not compare different or unknown units."
+    },
+    "status": {
+      "aliases": ["status", "state", "running", "communication status"],
+      "fields": ["lntds_asset_status.status_code", "lntds_asset_status.status_timestamp", "lntds_asset_status_codes.status_code_group", "lntds_discrete_data.measurement_value", "lntds_latest_data.measurement_name"],
+      "status": "unresolved",
+      "rule": "Clarify communication, operating or fault status when there is no unique verified source. Report missing status as unavailable."
+    },
+    "on_transition": {
+      "aliases": ["switched on", "turned on", "times on"],
+      "fields": ["lntds_discrete_data.measurement_id", "lntds_discrete_data.measurement_value", "lntds_asset_measurement_extended.meas_id", "lntds_asset_measurement_extended.value", "lntds_asset_measurement_extended.interprete_map"],
+      "status": "unresolved",
+      "rule": "Count OFF to ON transitions for one mapped asset and measurement. Check the preceding state. An initial ON with unknown prior state is not a confirmed transition."
+    },
+    "communication_quality": {
+      "aliases": ["quality", "communication quality"],
+      "fields": ["lntds_analog_data.quality", "lntds_discrete_data.quality", "lntds_latest_data.quality"],
+      "status": "unresolved",
+      "rule": "Show the recorded quality with the value. Keep historical integer codes distinct from snapshot text. Do not infer good, bad or ON from a numeric code."
+    },
+    "alarm_trigger": {
+      "aliases": ["alarm triggered", "alarm occurrence"],
+      "fields": ["lntds_alarm_events.id", "lntds_alarm_events.occurrence_timestamp_datetime", "lntds_alarm_events.alarm_id", "lntds_alarm_configuration.name"],
+      "status": "unresolved",
+      "rule": "Verify the grain of an alarm event before counting triggers. Missing event coverage is not evidence of zero triggers."
+    },
+    "alarm_notification": {
+      "aliases": ["alarm notification", "uncleared alarm"],
+      "fields": ["lntds_alarm_notifications.is_cleared", "lntds_alarm_notifications.first_occurance_timestamp", "lntds_alarm_notifications.last_occurance_timestamp", "lntds_alarm_notifications.notification_count", "lntds_alarm_notifications_history.alarm_notification_id"],
+      "status": "schema_only",
+      "rule": "Report notification state separately. Never substitute a notification count for occurrences in a time window."
+    },
+    "event": {
+      "aliases": ["event", "event history"],
+      "fields": ["lntds_event_source.event_id", "lntds_event_source.event_timestamp", "lntds_event_source.event_type", "lntds_event_source.value"],
+      "status": "schema_only",
+      "rule": "Preserve raw event type and value. Do not infer alarms or device states."
+    },
+    "setpoint": {
+      "aliases": ["setpoint", "set point", "measured power"],
+      "fields": ["lntds_compliance_data.setpoint_timestamp", "lntds_compliance_data.active_power_set", "lntds_compliance_data.poi_active_power", "lntds_compliance_data.reactive_power_set", "lntds_compliance_data.poi_reactive_power"],
+      "status": "unresolved",
+      "rule": "Ask for metric and scope. Per-inverter comparisons require verified asset-specific tags and aligned timestamps. Never attach plant-wide values to an inverter."
+    },
+    "sample_time": {
+      "aliases": ["reading time", "recorded at", "transmitted at"],
+      "fields": ["lntds_analog_data.record_timestamp", "lntds_analog_data.transmit_timestamp", "lntds_discrete_data.record_timestamp", "lntds_discrete_data.transmit_timestamp"],
+      "status": "unresolved",
+      "rule": "Preserve both timestamps. Confirm the business clock and storage convention before resolving an implicit time field."
+    }
+  },
+  "retrieval_routes": {
+    "asset": {
+      "phrases": ["asset", "equipment", "device", "inverter", "statcom", "virtual", "location", "asset alias"],
+      "tables": ["lntds_assets"],
+      "terms": ["asset"]
+    },
+    "types": {
+      "phrases": ["equipment type", "asset type", "device type"],
+      "tables": ["lntds_asset_types", "lntds_assets"],
+      "terms": ["asset"]
+    },
+    "measurement": {
+      "phrases": ["measurement", "signal", "tag"],
+      "tables": ["lntds_asset_types_measurements", "lntds_asset_meas_map", "lntds_assets"],
+      "terms": ["unit"]
+    },
+    "unit": {
+      "phrases": ["uom", "unit", "unit of measurement"],
+      "tables": ["lntds_asset_meas_uom_map", "lntds_asset_types_measurements", "lntds_assets"],
+      "terms": ["unit"]
+    },
+    "analog": {
+      "phrases": ["analog", "analogue", "active power", "reactive power", "real power", "measured power", "analog reading", "kw", "kvar"],
+      "tables": ["lntds_analog_data", "lntds_asset_types_measurements", "lntds_assets"],
+      "terms": ["sample_time"]
+    },
+    "discrete": {
+      "phrases": ["discrete", "running"],
+      "tables": ["lntds_discrete_data", "lntds_asset_types_measurements", "lntds_assets"],
+      "terms": ["sample_time"]
+    },
+    "transition": {
+      "phrases": ["switched on", "turned on", "was on", "times on", "on and off", "off to on", "on transition", "turned off", "switched off", "off and on", "switch on", "switch off", "changed to on", "went on", "became on"],
+      "tables": ["lntds_discrete_data", "lntds_asset_measurement_extended", "lntds_asset_types_measurements", "lntds_assets"],
+      "terms": ["on_transition", "sample_time"]
+    },
+    "status": {
+      "phrases": ["status", "state", "status code", "operating condition"],
+      "tables": ["lntds_asset_status", "lntds_asset_status_codes", "lntds_assets", "lntds_discrete_data"],
+      "terms": ["status"]
+    },
+    "snapshot": {
+      "phrases": ["latest", "snapshot", "current reading", "last reading"],
+      "tables": ["lntds_latest_data", "lntds_assets"],
+      "terms": []
+    },
+    "quality": {
+      "phrases": ["quality", "communication quality"],
+      "tables": ["lntds_analog_data", "lntds_discrete_data", "lntds_latest_data"],
+      "terms": ["communication_quality"]
+    },
+    "trigger": {
+      "phrases": ["alarm", "alarm event", "alarm occurrence", "alarm trigger", "triggered alarm", "alarm triggered", "alarm occurred"],
+      "tables": ["lntds_alarm_events", "lntds_alarm_configuration"],
+      "terms": ["alarm_trigger"]
+    },
+    "alarm_config": {
+      "phrases": ["alarm configuration", "alarm definition", "enabled alarm", "disabled alarm"],
+      "tables": ["lntds_alarm_configuration"],
+      "terms": []
+    },
+    "notification": {
+      "phrases": ["notification", "uncleared alarm", "acknowledged alarm", "cleared alarm", "unacknowledged alarm"],
+      "tables": ["lntds_alarm_notifications"],
+      "terms": ["alarm_notification"]
+    },
+    "notification_history": {
+      "phrases": ["notification history", "history of alarm notification", "historical notification"],
+      "tables": ["lntds_alarm_notifications_history", "lntds_alarm_notifications"],
+      "terms": ["alarm_notification"]
+    },
+    "event": {
+      "phrases": ["event", "sequence of events", "soe"],
+      "tables": ["lntds_event_source", "lntds_assets"],
+      "terms": ["event"]
+    },
+    "setpoint": {
+      "phrases": ["setpoint", "set point", "power target", "setpoints", "set points"],
+      "tables": ["lntds_analog_data", "lntds_asset_types_measurements", "lntds_asset_meas_map", "lntds_assets"],
+      "terms": ["setpoint", "sample_time"]
+    },
+    "plant": {
+      "phrases": ["poi", "point of interconnection", "plant setpoint", "plant set point", "plant level", "compliance", "plant wide", "plant setpoints", "plant set points", "grid frequency"],
+      "tables": ["lntds_compliance_data"],
+      "terms": ["setpoint"]
+    }
+  },
+  "rules": {
+    "timezone": "Asia/Kolkata",
+    "missing_date": "today_with_disclosure",
+    "last_n": "distinct_timestamps_pivot_by_measurement",
+    "default_aggregation": "raw",
+    "values": "already_scaled",
+    "nulls": "preserve",
+    "duplicate_conflicts": "flag",
+    "comparison": "exact_timestamp_keep_gaps",
+    "interval": "start_inclusive_end_exclusive",
+    "daypart_start_hours": {"morning": 6, "afternoon": 12, "evening": 17, "night": 21},
+    "periodic_stale_intervals": 3,
+    "freshness": "Use a verified timeout first. Only use the interval fallback for periodic recording. For change-only or unknown cadence, report last timestamp and unknown freshness."
+  }
+}

@@ -1,0 +1,16 @@
+[Unit]
+Description=db-agent local historian workspace
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Documents/agent/db-agent
+EnvironmentFile=%h/Documents/agent/db-agent/config/services.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=%h/Documents/agent/db-agent/.venv/bin/python -m uvicorn backend.web:app --host 127.0.0.1 --port ${UI_PORT} --no-access-log --no-proxy-headers
+Restart=on-failure
+RestartSec=4s
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target

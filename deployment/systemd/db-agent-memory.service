@@ -1,0 +1,19 @@
+[Unit]
+Description=db-agent local PostgreSQL 17 memory server
+ConditionPathExists=%h/.local/share/db-agent/pg17-memory/PG_VERSION
+
+[Service]
+Type=notify
+RuntimeDirectory=db-agent-memory
+RuntimeDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/lib/postgresql/17/bin/postgres -D %h/.local/share/db-agent/pg17-memory -h 127.0.0.1 -p 5435 -k %t/db-agent-memory -c timezone=Asia/Kolkata
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStopSec=90s
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,630 @@
+{
+  "version": 1,
+  "schema_name": "public",
+  "tables": {
+    "lntds_assets": {
+      "columns": {
+        "asset_id": {
+          "type": "character varying(64)",
+          "nullable": false
+        },
+        "asset_class": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "asset_name": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "asset_alias": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "location": {
+          "type": "character varying(255)",
+          "nullable": true
+        },
+        "asset_type_seq": {
+          "type": "integer",
+          "nullable": false
+        },
+        "is_virtual": {
+          "type": "character(1)",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "asset_id"
+      ]
+    },
+    "lntds_asset_types": {
+      "columns": {
+        "asset_type_seq": {
+          "type": "integer",
+          "nullable": false
+        },
+        "asset_type_name": {
+          "type": "character varying(40)",
+          "nullable": true
+        },
+        "is_virtual": {
+          "type": "character(1)",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "asset_type_seq"
+      ]
+    },
+    "lntds_asset_types_measurements": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "asset_type_seq": {
+          "type": "integer",
+          "nullable": true
+        },
+        "measurement_name": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "display_measurement_name": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "asset_tag_name": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "measurement_class": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "measurement_type": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "uom": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "to_historize": {
+          "type": "boolean",
+          "nullable": false
+        },
+        "change_criteria": {
+          "type": "double precision",
+          "nullable": true
+        },
+        "historize_time_interval_seconds": {
+          "type": "integer",
+          "nullable": true
+        },
+        "stale_data_timeout": {
+          "type": "integer",
+          "nullable": true
+        },
+        "discrete_time_interval_seconds": {
+          "type": "integer",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "id"
+      ]
+    },
+    "lntds_asset_meas_map": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "asset_id": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "measurement_id": {
+          "type": "integer",
+          "nullable": true
+        },
+        "meas_description": {
+          "type": "character varying(64)",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "id"
+      ]
+    },
+    "lntds_asset_meas_uom_map": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "asset_id": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "measurement_name": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "uom": {
+          "type": "character varying(12)",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "id"
+      ]
+    },
+    "lntds_asset_measurement_extended": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "meas_id": {
+          "type": "integer",
+          "nullable": true
+        },
+        "value": {
+          "type": "double precision",
+          "nullable": true
+        },
+        "interprete_map": {
+          "type": "character varying(50)",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "id"
+      ]
+    },
+    "lntds_analog_data": {
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "asset_id": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "measurement_id": {
+          "type": "integer",
+          "nullable": true
+        },
+        "record_timestamp": {
+          "type": "timestamp without time zone",
+          "nullable": true
+        },
+        "transmit_timestamp": {
+          "type": "timestamp without time zone",
+          "nullable": false
+        },
+        "measurement_value": {
+          "type": "double precision",
+          "nullable": true
+        },
+        "quality": {
+          "type": "integer",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "id",
+        "transmit_timestamp"
+      ]
+    },
+    "lntds_discrete_data": {
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "asset_id": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "measurement_id": {
+          "type": "integer",
+          "nullable": true
+        },
+        "record_timestamp": {
+          "type": "timestamp without time zone",
+          "nullable": true
+        },
+        "transmit_timestamp": {
+          "type": "timestamp without time zone",
+          "nullable": false
+        },
+        "measurement_value": {
+          "type": "integer",
+          "nullable": true
+        },
+        "quality": {
+          "type": "integer",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "id",
+        "transmit_timestamp"
+      ]
+    },
+    "lntds_latest_data": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "asset_id": {
+          "type": "character varying(64)",
+          "nullable": false
+        },
+        "transmit_timestamp": {
+          "type": "timestamp without time zone",
+          "nullable": true
+        },
+        "record_timestamp": {
+          "type": "timestamp without time zone",
+          "nullable": false
+        },
+        "measurement_name": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "measurement_value": {
+          "type": "double precision",
+          "nullable": true
+        },
+        "unit_of_measurement": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "quality": {
+          "type": "character varying(20)",
+          "nullable": true
+        },
+        "measurement_type": {
+          "type": "character varying(20)",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "id"
+      ]
+    },
+    "lntds_asset_status": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "asset_id": {
+          "type": "character varying(64)",
+          "nullable": false
+        },
+        "status_code": {
+          "type": "character varying(64)",
+          "nullable": false
+        },
+        "status_timestamp": {
+          "type": "timestamp without time zone",
+          "nullable": false
+        }
+      },
+      "primary_key": [
+        "id"
+      ]
+    },
+    "lntds_asset_status_codes": {
+      "columns": {
+        "status_code": {
+          "type": "character varying(64)",
+          "nullable": false
+        },
+        "status_code_group": {
+          "type": "character varying(64)",
+          "nullable": false
+        }
+      },
+      "primary_key": [
+        "status_code"
+      ]
+    },
+    "lntds_alarm_configuration": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "name": {
+          "type": "character varying(64)",
+          "nullable": false
+        },
+        "measurement_name": {
+          "type": "character varying(64)",
+          "nullable": true
+        },
+        "is_enabled": {
+          "type": "boolean",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "id"
+      ]
+    },
+    "lntds_alarm_events": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "alarm_id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "alarm_notification_id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "occurrence_timestamp_datetime": {
+          "type": "timestamp(3) without time zone",
+          "nullable": true
+        },
+        "measurement_name": {
+          "type": "character varying(256)",
+          "nullable": true
+        },
+        "measurement_value": {
+          "type": "character varying(256)",
+          "nullable": true
+        },
+        "alarm_source": {
+          "type": "character varying(256)",
+          "nullable": false
+        }
+      },
+      "primary_key": [
+        "id"
+      ]
+    },
+    "lntds_alarm_notifications": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "alarm_id": {
+          "type": "integer",
+          "nullable": true
+        },
+        "alarm_source": {
+          "type": "character varying(255)",
+          "nullable": true
+        },
+        "is_acknowledged": {
+          "type": "boolean",
+          "nullable": true
+        },
+        "is_cleared": {
+          "type": "boolean",
+          "nullable": true
+        },
+        "cleared_timestamp": {
+          "type": "timestamp without time zone",
+          "nullable": true
+        },
+        "first_occurance_timestamp": {
+          "type": "timestamp(3) without time zone",
+          "nullable": true
+        },
+        "last_occurance_timestamp": {
+          "type": "timestamp(3) without time zone",
+          "nullable": true
+        },
+        "notification_count": {
+          "type": "integer",
+          "nullable": true
+        },
+        "alarm_severity": {
+          "type": "character varying(50)",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "id"
+      ]
+    },
+    "lntds_alarm_notifications_history": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "alarm_notification_id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "alarm_id": {
+          "type": "integer",
+          "nullable": true
+        },
+        "alarm_source": {
+          "type": "character varying(255)",
+          "nullable": true
+        },
+        "is_acknowledged": {
+          "type": "boolean",
+          "nullable": true
+        },
+        "is_cleared": {
+          "type": "boolean",
+          "nullable": true
+        },
+        "cleared_timestamp": {
+          "type": "timestamp without time zone",
+          "nullable": true
+        },
+        "first_occurance_timestamp": {
+          "type": "timestamp(3) without time zone",
+          "nullable": true
+        },
+        "last_occurance_timestamp": {
+          "type": "timestamp(3) without time zone",
+          "nullable": true
+        },
+        "notification_count": {
+          "type": "integer",
+          "nullable": true
+        },
+        "alarm_severity": {
+          "type": "character varying(50)",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "id"
+      ]
+    },
+    "lntds_event_source": {
+      "columns": {
+        "event_id": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "asset_id": {
+          "type": "character varying(255)",
+          "nullable": true
+        },
+        "description": {
+          "type": "character varying(255)",
+          "nullable": true
+        },
+        "event_timestamp": {
+          "type": "timestamp(6) without time zone",
+          "nullable": false
+        },
+        "value": {
+          "type": "character varying(255)",
+          "nullable": true
+        },
+        "event_type": {
+          "type": "integer",
+          "nullable": false
+        }
+      },
+      "primary_key": [
+        "event_id",
+        "event_timestamp"
+      ]
+    },
+    "lntds_compliance_data": {
+      "columns": {
+        "id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "active_power_set": {
+          "type": "double precision",
+          "nullable": true
+        },
+        "reactive_power_set": {
+          "type": "double precision",
+          "nullable": true
+        },
+        "power_factor_set": {
+          "type": "double precision",
+          "nullable": true
+        },
+        "voltage_set": {
+          "type": "double precision",
+          "nullable": true
+        },
+        "frequency_set": {
+          "type": "double precision",
+          "nullable": true
+        },
+        "poi_active_power": {
+          "type": "double precision",
+          "nullable": true
+        },
+        "poi_reactive_power": {
+          "type": "double precision",
+          "nullable": true
+        },
+        "poi_power_factor": {
+          "type": "double precision",
+          "nullable": true
+        },
+        "poi_voltage": {
+          "type": "double precision",
+          "nullable": true
+        },
+        "poi_frequency": {
+          "type": "double precision",
+          "nullable": true
+        },
+        "setpoint_timestamp": {
+          "type": "timestamp without time zone",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "id"
+      ]
+    }
+  },
+  "foreign_keys": [
+    {
+      "source": "lntds_alarm_events.alarm_id",
+      "target": "lntds_alarm_configuration.id"
+    },
+    {
+      "source": "lntds_alarm_events.alarm_notification_id",
+      "target": "lntds_alarm_notifications.id"
+    },
+    {
+      "source": "lntds_alarm_notifications_history.alarm_id",
+      "target": "lntds_alarm_configuration.id"
+    },
+    {
+      "source": "lntds_analog_data.measurement_id",
+      "target": "lntds_asset_types_measurements.id"
+    },
+    {
+      "source": "lntds_asset_meas_map.measurement_id",
+      "target": "lntds_asset_types_measurements.id"
+    },
+    {
+      "source": "lntds_asset_measurement_extended.meas_id",
+      "target": "lntds_asset_types_measurements.id"
+    },
+    {
+      "source": "lntds_asset_status.asset_id",
+      "target": "lntds_assets.asset_id"
+    },
+    {
+      "source": "lntds_asset_status.status_code",
+      "target": "lntds_asset_status_codes.status_code"
+    },
+    {
+      "source": "lntds_asset_types_measurements.asset_type_seq",
+      "target": "lntds_asset_types.asset_type_seq"
+    },
+    {
+      "source": "lntds_assets.asset_type_seq",
+      "target": "lntds_asset_types.asset_type_seq"
+    },
+    {
+      "source": "lntds_discrete_data.measurement_id",
+      "target": "lntds_asset_types_measurements.id"
+    }
+  ]
+}

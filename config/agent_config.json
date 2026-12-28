@@ -1,0 +1,13 @@
+{
+  "language": "en",
+  "max_llm_calls": 8,
+  "max_sql_repairs": 3,
+  "max_replans": 2,
+  "csv_max_bytes": 2000000,
+  "page_size": 10,
+  "result_ttl_minutes": 30,
+  "result_cache_entries": 32,
+  "history_retention_days": 7,
+  "session_idle_minutes": 15,
+  "historian_retention_months": 2
+}

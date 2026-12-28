@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {"id": "planner_usage", "purpose": "planner", "input_tokens": 1500, "output_tokens": 250, "expected": "0.000400"},
+    {"id": "sql_generator_usage", "purpose": "sql_generator", "input_tokens": 3000, "output_tokens": 800, "expected": "0.001100"},
+    {"id": "summarizer_usage", "purpose": "summarizer", "input_tokens": 1024, "output_tokens": 64, "expected": "0.0001664"},
+    {"id": "zero_usage", "purpose": "planner", "input_tokens": 0, "output_tokens": 0, "expected": "0"},
+    {"id": "missing_input", "purpose": "sql_generator", "input_tokens": null, "output_tokens": 5, "expected": "unknown"},
+    {"id": "missing_output", "purpose": "summarizer", "input_tokens": 500, "output_tokens": null, "expected": "unknown"},
+    {"id": "negative_usage", "purpose": "planner", "input_tokens": -1, "output_tokens": 100, "expected": "invalid_usage"},
+    {"id": "boolean_usage", "purpose": "planner", "input_tokens": true, "output_tokens": 0, "expected": "invalid_usage"}
+  ]
+}

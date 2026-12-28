@@ -1,0 +1,107 @@
+{
+  "mode": "live_provider_local_synthetic",
+  "reference_ist": "2026-12-28T17:00:00+05:30",
+  "models": {
+    "planner": "openai:IFM/K2-Horizon-375B-A23B",
+    "sql_generator": "openai:IFM/K2-Horizon-375B-A23B"
+  },
+  "requested": [
+    "Q01",
+    "Q02"
+  ],
+  "cases": [
+    {
+      "id": "Q01",
+      "target": "INV01 SYN_ON at 06:00",
+      "status": "ok",
+      "reason": "completed",
+      "steps": [
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute"
+      ],
+      "replans": 0,
+      "repairs": 0,
+      "validated": true,
+      "executed": true,
+      "correct": true,
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 770.651,
+          "input_tokens": 385,
+          "output_tokens": 90,
+          "projected_usd": "0.0001285"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 2645.624,
+          "input_tokens": 252,
+          "output_tokens": 250,
+          "projected_usd": "0.0002752"
+        }
+      ],
+      "elapsed_ms": 3491.386
+    },
+    {
+      "id": "Q02",
+      "target": "3 alarm occurrences",
+      "status": "ok",
+      "reason": "completed",
+      "steps": [
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute"
+      ],
+      "replans": 0,
+      "repairs": 0,
+      "validated": true,
+      "executed": true,
+      "correct": true,
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 430.564,
+          "input_tokens": 375,
+          "output_tokens": 79,
+          "projected_usd": "0.0001165"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 523.881,
+          "input_tokens": 232,
+          "output_tokens": 242,
+          "projected_usd": "0.0002652"
+        }
+      ],
+      "elapsed_ms": 992.267
+    }
+  ],
+  "summary": {
+    "questions": 2,
+    "valid_first_draft": 2,
+    "valid_after_repair": 2,
+    "sql_validity": 1.0,
+    "executed": 2,
+    "correct": 2,
+    "model_attempts": 4,
+    "provider_replies": 4,
+    "input_tokens": 1244,
+    "output_tokens": 661,
+    "projected_usd": "0.0007854",
+    "median_ms": 2241.827,
+    "pass": true
+  }
+}

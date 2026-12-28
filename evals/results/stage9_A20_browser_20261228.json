@@ -1,0 +1,20 @@
+{
+  "evidence": "Separate diagnostic in deployed local Chrome UI on synthetic ScadaDB",
+  "case": "A20",
+  "started": "2026-12-28T21:24:15.886417+05:30",
+  "included_in_score": false,
+  "status": "ok",
+  "elapsed_ms": 4960.249,
+  "checks": {
+    "result": true,
+    "rows": true,
+    "summary": true,
+    "csv": true,
+    "dom": true
+  },
+  "attempts": 3,
+  "input_tokens": 833,
+  "output_tokens": 551,
+  "projected_usd": "0.0006343",
+  "pass": true
+}

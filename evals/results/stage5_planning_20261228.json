@@ -1,0 +1,419 @@
+{
+  "mode": "live_provider_local_synthetic",
+  "reference_ist": "2026-12-28T17:00:00+05:30",
+  "models": {
+    "planner": "openai:IFM/K2-Horizon-375B-A23B",
+    "sql_generator": "openai:IFM/K2-Horizon-375B-A23B"
+  },
+  "sources": [
+    "stage5_pilot_20261228.json",
+    "stage5_remaining_20261228.json"
+  ],
+  "summary": {
+    "questions": 10,
+    "valid_first_draft": 10,
+    "valid_after_repair": 10,
+    "sql_validity": 1.0,
+    "executed": 10,
+    "correct": 10,
+    "model_attempts": 20,
+    "provider_replies": 20,
+    "input_tokens": 6374,
+    "output_tokens": 4622,
+    "projected_usd": "0.0052594",
+    "median_ms": 2077.653,
+    "pass": true
+  },
+  "cases": [
+    {
+      "id": "Q01",
+      "target": "INV01 SYN_ON at 06:00",
+      "status": "ok",
+      "reason": "completed",
+      "steps": [
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute"
+      ],
+      "replans": 0,
+      "repairs": 0,
+      "validated": true,
+      "executed": true,
+      "correct": true,
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 770.651,
+          "input_tokens": 385,
+          "output_tokens": 90,
+          "projected_usd": "0.0001285"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 2645.624,
+          "input_tokens": 252,
+          "output_tokens": 250,
+          "projected_usd": "0.0002752"
+        }
+      ],
+      "elapsed_ms": 3491.386
+    },
+    {
+      "id": "Q02",
+      "target": "3 alarm occurrences",
+      "status": "ok",
+      "reason": "completed",
+      "steps": [
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute"
+      ],
+      "replans": 0,
+      "repairs": 0,
+      "validated": true,
+      "executed": true,
+      "correct": true,
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 430.564,
+          "input_tokens": 375,
+          "output_tokens": 79,
+          "projected_usd": "0.0001165"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 523.881,
+          "input_tokens": 232,
+          "output_tokens": 242,
+          "projected_usd": "0.0002652"
+        }
+      ],
+      "elapsed_ms": 992.267
+    },
+    {
+      "id": "Q03",
+      "target": "exactly 3 fixture assets",
+      "status": "ok",
+      "reason": "completed",
+      "steps": [
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute"
+      ],
+      "replans": 0,
+      "repairs": 0,
+      "validated": true,
+      "executed": true,
+      "correct": true,
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 1033.467,
+          "input_tokens": 360,
+          "output_tokens": 49,
+          "projected_usd": "0.000085"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 1810.713,
+          "input_tokens": 207,
+          "output_tokens": 199,
+          "projected_usd": "0.0002197"
+        }
+      ],
+      "elapsed_ms": 2888.719
+    },
+    {
+      "id": "Q04",
+      "target": "50 distinct INV02 times, 3 signals, one missing value",
+      "status": "ok",
+      "reason": "completed",
+      "steps": [
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute"
+      ],
+      "replans": 0,
+      "repairs": 0,
+      "validated": true,
+      "executed": true,
+      "correct": true,
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 628.777,
+          "input_tokens": 383,
+          "output_tokens": 244,
+          "projected_usd": "0.0002823"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 502.214,
+          "input_tokens": 291,
+          "output_tokens": 297,
+          "projected_usd": "0.0003261"
+        }
+      ],
+      "elapsed_ms": 1217.386
+    },
+    {
+      "id": "Q05",
+      "target": "12 INV01 kVAr samples at five-minute intervals",
+      "status": "ok",
+      "reason": "completed",
+      "steps": [
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute"
+      ],
+      "replans": 0,
+      "repairs": 0,
+      "validated": true,
+      "executed": true,
+      "correct": true,
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 1532.396,
+          "input_tokens": 402,
+          "output_tokens": 107,
+          "projected_usd": "0.0001472"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 786.588,
+          "input_tokens": 262,
+          "output_tokens": 479,
+          "projected_usd": "0.0005052"
+        }
+      ],
+      "elapsed_ms": 2419.361
+    },
+    {
+      "id": "Q06",
+      "target": "72 timestamps and 71 paired readings",
+      "status": "ok",
+      "reason": "completed",
+      "steps": [
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute"
+      ],
+      "replans": 0,
+      "repairs": 0,
+      "validated": true,
+      "executed": true,
+      "correct": true,
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 418.887,
+          "input_tokens": 390,
+          "output_tokens": 90,
+          "projected_usd": "0.000129"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 2550.79,
+          "input_tokens": 269,
+          "output_tokens": 256,
+          "projected_usd": "0.0002829"
+        }
+      ],
+      "elapsed_ms": 3134.56
+    },
+    {
+      "id": "Q07",
+      "target": "2 OFF to ON transitions",
+      "status": "ok",
+      "reason": "completed",
+      "steps": [
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute"
+      ],
+      "replans": 0,
+      "repairs": 0,
+      "validated": true,
+      "executed": true,
+      "correct": true,
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 582.045,
+          "input_tokens": 394,
+          "output_tokens": 250,
+          "projected_usd": "0.0002894"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 648.122,
+          "input_tokens": 264,
+          "output_tokens": 485,
+          "projected_usd": "0.0005114"
+        }
+      ],
+      "elapsed_ms": 1366.51
+    },
+    {
+      "id": "Q08",
+      "target": "33 exact timestamps, target below measured",
+      "status": "ok",
+      "reason": "completed",
+      "steps": [
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute"
+      ],
+      "replans": 0,
+      "repairs": 0,
+      "validated": true,
+      "executed": true,
+      "correct": true,
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 543.13,
+          "input_tokens": 398,
+          "output_tokens": 148,
+          "projected_usd": "0.0001878"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 684.738,
+          "input_tokens": 265,
+          "output_tokens": 234,
+          "projected_usd": "0.0002605"
+        }
+      ],
+      "elapsed_ms": 1361.238
+    },
+    {
+      "id": "Q09",
+      "target": "mean of 12 known kVAr readings",
+      "status": "ok",
+      "reason": "completed",
+      "steps": [
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute"
+      ],
+      "replans": 0,
+      "repairs": 0,
+      "validated": true,
+      "executed": true,
+      "correct": true,
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 1002.636,
+          "input_tokens": 397,
+          "output_tokens": 83,
+          "projected_usd": "0.0001227"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 628.85,
+          "input_tokens": 251,
+          "output_tokens": 440,
+          "projected_usd": "0.0004651"
+        }
+      ],
+      "elapsed_ms": 1735.944
+    },
+    {
+      "id": "Q10",
+      "target": "8 general events",
+      "status": "ok",
+      "reason": "completed",
+      "steps": [
+        "route",
+        "retrieve",
+        "plan",
+        "ground",
+        "generate",
+        "validate_sql",
+        "execute"
+      ],
+      "replans": 0,
+      "repairs": 0,
+      "validated": true,
+      "executed": true,
+      "correct": true,
+      "calls": [
+        {
+          "purpose": "planner",
+          "outcome": "parsed",
+          "elapsed_ms": 432.124,
+          "input_tokens": 367,
+          "output_tokens": 81,
+          "projected_usd": "0.0001177"
+        },
+        {
+          "purpose": "sql_generator",
+          "outcome": "parsed",
+          "elapsed_ms": 5925.354,
+          "input_tokens": 230,
+          "output_tokens": 519,
+          "projected_usd": "0.000542"
+        }
+      ],
+      "elapsed_ms": 6397.969
+    }
+  ]
+}

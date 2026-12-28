@@ -1,0 +1,195 @@
+{
+  "boundaries": {
+    "mode": "offline_fixture",
+    "checks": {
+      "exact_size": true,
+      "one_byte_less": true,
+      "no_partial_record": true,
+      "preview_cap": true,
+      "owner_denied": true,
+      "ttl_denied": true
+    },
+    "pass": true,
+    "max_bytes": 2000000,
+    "retrieved_bytes": 1999937,
+    "retrieved_rows": 6356,
+    "input_rows": 8000
+  },
+  "live": {
+    "mode": "live_provider_synthetic_historian",
+    "reference_ist": "2026-12-28T17:00:00+05:30",
+    "model": "openai:IFM/K2-Horizon-375B-A23B",
+    "cases": [
+      {
+        "id": "Q02",
+        "elapsed_ms": 4299.588,
+        "status": "ok",
+        "reason": "completed",
+        "pass": true,
+        "checks": {
+          "answer": true,
+          "consistent_pages": true,
+          "csv_round_trip": true,
+          "size": true,
+          "supported_claims": true,
+          "model_policy": true,
+          "private_fields_hidden": true
+        },
+        "returned_rows": 1,
+        "preview_rows": 1,
+        "csv_bytes": 14,
+        "summary_source": "model_selected",
+        "summary_reason": "verified",
+        "pass_checks": 7
+      },
+      {
+        "id": "Q04",
+        "elapsed_ms": 7051.615,
+        "status": "ok",
+        "reason": "completed",
+        "pass": true,
+        "checks": {
+          "answer": true,
+          "consistent_pages": true,
+          "csv_round_trip": true,
+          "size": true,
+          "supported_claims": true,
+          "model_policy": true,
+          "private_fields_hidden": true
+        },
+        "returned_rows": 50,
+        "preview_rows": 10,
+        "csv_bytes": 3195,
+        "summary_source": "model_selected",
+        "summary_reason": "verified",
+        "pass_checks": 7
+      },
+      {
+        "id": "Q06",
+        "elapsed_ms": 4010.914,
+        "status": "ok",
+        "reason": "completed",
+        "pass": true,
+        "checks": {
+          "answer": true,
+          "consistent_pages": true,
+          "csv_round_trip": true,
+          "size": true,
+          "supported_claims": true,
+          "model_policy": true,
+          "private_fields_hidden": true
+        },
+        "returned_rows": 72,
+        "preview_rows": 10,
+        "csv_bytes": 3562,
+        "summary_source": "model_selected",
+        "summary_reason": "verified",
+        "pass_checks": 7
+      },
+      {
+        "id": "large",
+        "elapsed_ms": 102.517,
+        "status": "ok",
+        "reason": "completed",
+        "pass": true,
+        "checks": {
+          "answer": true,
+          "consistent_pages": true,
+          "csv_round_trip": true,
+          "size": true,
+          "supported_claims": true,
+          "model_policy": true,
+          "private_fields_hidden": true
+        },
+        "returned_rows": 2958,
+        "preview_rows": 10,
+        "csv_bytes": 102363,
+        "summary_source": "skipped",
+        "summary_reason": "context_limit",
+        "pass_checks": 7
+      }
+    ],
+    "calls": [
+      {
+        "case": "Q02",
+        "purpose": "planner",
+        "outcome": "parsed",
+        "input_tokens": 375,
+        "output_tokens": 82,
+        "projected_usd": "0.0001195"
+      },
+      {
+        "case": "Q02",
+        "purpose": "sql_generator",
+        "outcome": "parsed",
+        "input_tokens": 232,
+        "output_tokens": 123,
+        "projected_usd": "0.0001462"
+      },
+      {
+        "case": "Q02",
+        "purpose": "summarizer",
+        "outcome": "parsed",
+        "input_tokens": 117,
+        "output_tokens": 61,
+        "projected_usd": "0.0000727"
+      },
+      {
+        "case": "Q04",
+        "purpose": "planner",
+        "outcome": "parsed",
+        "input_tokens": 383,
+        "output_tokens": 244,
+        "projected_usd": "0.0002823"
+      },
+      {
+        "case": "Q04",
+        "purpose": "sql_generator",
+        "outcome": "parsed",
+        "input_tokens": 291,
+        "output_tokens": 381,
+        "projected_usd": "0.0004101"
+      },
+      {
+        "case": "Q04",
+        "purpose": "summarizer",
+        "outcome": "parsed",
+        "input_tokens": 163,
+        "output_tokens": 210,
+        "projected_usd": "0.0002263"
+      },
+      {
+        "case": "Q06",
+        "purpose": "planner",
+        "outcome": "parsed",
+        "input_tokens": 390,
+        "output_tokens": 90,
+        "projected_usd": "0.000129"
+      },
+      {
+        "case": "Q06",
+        "purpose": "sql_generator",
+        "outcome": "parsed",
+        "input_tokens": 269,
+        "output_tokens": 543,
+        "projected_usd": "0.0005699"
+      },
+      {
+        "case": "Q06",
+        "purpose": "summarizer",
+        "outcome": "parsed",
+        "input_tokens": 176,
+        "output_tokens": 94,
+        "projected_usd": "0.0001116"
+      }
+    ],
+    "model_attempts": 9,
+    "summary_attempts": 3,
+    "input_tokens": 2396,
+    "output_tokens": 1828,
+    "projected_usd": "0.0020676",
+    "median_nl_ms": 4299.588,
+    "pass": true
+  },
+  "pass": true
+}

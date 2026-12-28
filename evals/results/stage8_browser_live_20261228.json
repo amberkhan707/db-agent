@@ -1,0 +1,24 @@
+{
+  "evidence": "Live Chrome DOM, IFM, synthetic ScadaDB and local session store",
+  "cases": [
+    {
+      "case": "initial",
+      "elapsed_ms": 5476.166,
+      "preview": 10,
+      "second_page": 2,
+      "pass": true
+    },
+    {
+      "case": "follow_up",
+      "elapsed_ms": 3897.611,
+      "preview": 10,
+      "second_page": 2,
+      "pass": true
+    }
+  ],
+  "real_llm_calls": 6,
+  "input_tokens": 1658,
+  "output_tokens": 1665,
+  "projected_usd": "0.0018308",
+  "pass": true
+}

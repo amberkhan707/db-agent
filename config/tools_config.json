@@ -1,0 +1,12 @@
+{
+  "max_attempts": 10,
+  "search_schema":       {"enabled": true,  "permission": "catalog_read",   "max_attempts": 2, "top_k": 4},
+  "resolve_asset":       {"enabled": true,  "permission": "historian_read", "max_attempts": 2,
+                          "max_rows": 2000, "max_candidates": 5},
+  "resolve_measurement": {"enabled": true,  "permission": "historian_read", "max_attempts": 2,
+                          "max_rows": 500, "max_candidates": 5},
+  "lookup_values":       {"enabled": true,  "permission": "historian_read", "max_attempts": 2, "max_values": 25},
+  "execute_sql":         {"enabled": true,  "permission": "historian_read", "max_attempts": 3,
+                          "max_chars": 8192, "max_tables": 4, "max_rows": 10000, "max_read_bytes": 4000000},
+  "manage_memory":       {"enabled": true,  "permission": "memory_only",    "max_attempts": 2}
+}

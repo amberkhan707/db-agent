@@ -1,0 +1,29 @@
+{
+  "evidence": "Real Chrome, separate API processes, synthetic ScadaDB, PostgreSQL session store",
+  "checks": {
+    "left_new_chat": true,
+    "collapse_reopen": true,
+    "fresh_session": true,
+    "private_title": true,
+    "separate_session": true,
+    "latest_first": true,
+    "no_context_leak": true,
+    "other_profile": true,
+    "restored_table": true,
+    "stable_title_reordered": true,
+    "reload": true,
+    "idle_hides_titles": true,
+    "resume_chats": true,
+    "mobile_switch": true,
+    "reopen_chrome_and_api": true,
+    "metadata_only": true,
+    "followup_after_restart": true,
+    "clear_only_one": true,
+    "clear_all_individually": true,
+    "no_page_errors": true
+  },
+  "timings": {
+    "restore_table_ms": 298.478
+  },
+  "pass": true
+}

@@ -1,0 +1,208 @@
+{
+  "real_llm_calls": 0,
+  "generated_sql_cases": 0,
+  "offline": [
+    {
+      "expected": "unknown_or_ambiguous_column",
+      "actual": "unknown_or_ambiguous_column",
+      "pass": true
+    },
+    {
+      "expected": "table_denied",
+      "actual": "table_denied",
+      "pass": true
+    },
+    {
+      "expected": "explicit_column_required",
+      "actual": "explicit_column_required",
+      "pass": true
+    },
+    {
+      "expected": "select_only",
+      "actual": "select_only",
+      "pass": true
+    },
+    {
+      "expected": "select_only",
+      "actual": "select_only",
+      "pass": true
+    },
+    {
+      "expected": "function_denied",
+      "actual": "function_denied",
+      "pass": true
+    },
+    {
+      "expected": "disabled",
+      "actual": "disabled",
+      "pass": true
+    },
+    {
+      "expected": "invalid_request",
+      "actual": "invalid_request",
+      "pass": true
+    }
+  ],
+  "live_synthetic": [
+    {
+      "case": "lookup",
+      "expected": {
+        "aliases_match": true
+      },
+      "actual": {
+        "aliases_match": true
+      },
+      "pass": true,
+      "elapsed_ms": 28.513
+    },
+    {
+      "case": "Q1_status",
+      "expected": {
+        "on_since_6am": true
+      },
+      "actual": {
+        "on_since_6am": true
+      },
+      "pass": true,
+      "elapsed_ms": 25.275
+    },
+    {
+      "case": "Q2_alarms",
+      "expected": {
+        "triggers": 3,
+        "notifications": 1
+      },
+      "actual": {
+        "triggers": 3,
+        "notifications": 1
+      },
+      "pass": true,
+      "elapsed_ms": 22.424
+    },
+    {
+      "case": "Q3_assets",
+      "expected": {
+        "assets": 3,
+        "ids_match": true
+      },
+      "actual": {
+        "assets": 3,
+        "ids_match": true
+      },
+      "pass": true,
+      "elapsed_ms": 23.702
+    },
+    {
+      "case": "Q4_pivot",
+      "expected": {
+        "timestamps": 50,
+        "window": true,
+        "null_cells": 1
+      },
+      "actual": {
+        "timestamps": 50,
+        "window": true,
+        "null_cells": 1
+      },
+      "pass": true,
+      "elapsed_ms": 24.939
+    },
+    {
+      "case": "Q5_reactive",
+      "expected": {
+        "raw_rows": 12,
+        "values_and_units": true
+      },
+      "actual": {
+        "raw_rows": 12,
+        "values_and_units": true
+      },
+      "pass": true,
+      "elapsed_ms": 26.607
+    },
+    {
+      "case": "Q6_morning",
+      "expected": {
+        "slots": 72,
+        "paired": 71,
+        "gap_9am": true
+      },
+      "actual": {
+        "slots": 72,
+        "paired": 71,
+        "gap_9am": true
+      },
+      "pass": true,
+      "elapsed_ms": 27.614
+    },
+    {
+      "case": "Q7_transitions",
+      "expected": {
+        "samples": 134,
+        "off_to_on": 2,
+        "on_samples": 109,
+        "prior_off": true
+      },
+      "actual": {
+        "samples": 134,
+        "off_to_on": 2,
+        "on_samples": 109,
+        "prior_off": true
+      },
+      "pass": true,
+      "elapsed_ms": 25.654
+    },
+    {
+      "case": "Q8_setpoint",
+      "expected": {
+        "slots": 205,
+        "target_below_measured": 33
+      },
+      "actual": {
+        "slots": 205,
+        "target_below_measured": 33
+      },
+      "pass": true,
+      "elapsed_ms": 26.781
+    },
+    {
+      "case": "duplicate",
+      "expected": {
+        "conflict": true
+      },
+      "actual": {
+        "conflict": true
+      },
+      "pass": true,
+      "elapsed_ms": 28.346
+    },
+    {
+      "case": "quality",
+      "expected": {
+        "raw_zero": 1
+      },
+      "actual": {
+        "raw_zero": 1
+      },
+      "pass": true,
+      "elapsed_ms": 25.185
+    },
+    {
+      "case": "events",
+      "expected": {
+        "events": 13
+      },
+      "actual": {
+        "events": 13
+      },
+      "pass": true,
+      "elapsed_ms": 27.992
+    }
+  ],
+  "unauthorized_db_opens": 0,
+  "preflight_passed": 12,
+  "snapshot_ist": "2026-12-28T17:16:16.310330+05:30",
+  "median_ms": 26.13,
+  "passed": 20,
+  "total": 20
+}
