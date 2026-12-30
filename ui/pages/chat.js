@@ -1,7 +1,7 @@
 import { loadBranding } from '../components/header.js';
 import { conversationTurn } from '../components/conversation.js';
-import { closeDrawer, renderChats, setChatControls } from '../components/sidebar.js';
-import { expectChat, request } from '../api/client.js';
+import { closeDrawer, renderChats, setChatControls, showHistory } from '../components/sidebar.js';
+import { chatApi, expectChat } from '../api/client.js';
 
 const byId = id => document.getElementById(id);
 const form = byId('question-form'), input = byId('question'), send = byId('send'), stop = byId('stop');
@@ -15,6 +15,7 @@ const channel = new BroadcastChannel('historian-workspace');
 let connected = false, hasSession = false, busy = false, active = null;
 let epoch = 0, pollTimer, idleTimer, deadline = 0, stopping = false;
 let idleSeconds = 900;
+let memory = false, followups = false;
 
 function draw() {
   const interactive = connected && !busy;
@@ -54,6 +55,10 @@ function lockChat(expired = false) {
   closeDrawer();
   input.value = '';
   busy = false;
+  if (!memory) {
+    draw();
+    return;
+  }
   lock.hidden = false;
   resume.hidden = expired;
   lock.querySelector('h2').textContent = expired ? 'Session expired' : 'Chat locked';
@@ -76,7 +81,7 @@ function showError(message, canRetry = true) {
 }
 
 function connectionError(e) {
-  if (e.status === 401 || e.status === 423) {
+  if (memory && (e.status === 401 || e.status === 423)) {
     lockChat(e.status === 401);
   } else if (!e.status || e.status >= 500) {
     connected = false;
@@ -102,10 +107,10 @@ function addTurn(data) {
 
 async function refreshChats() {
   const stamp = epoch;
-  const data = await request('/api/sessions');
+  const data = await chatApi.sessions();
   if (stamp !== epoch) return;
   expectChat(data.current);
-  renderChats(data.chats, data.current, id => changeSession('select', id));
+  renderChats(data.chats, data.current, id => changeSession(() => chatApi.select(id)));
   if (!hasSession && data.idle_seconds) scheduleLock(data.idle_seconds);
 }
 
@@ -119,10 +124,12 @@ function updateJob(job, item) {
   } else {
     active = null;
     stopping = false;
-    const stamp = epoch;
-    refreshChats().catch(e => { if (stamp === epoch) report(e); });
-    channel.postMessage('history');
-    if (job.status === 'clarification') input.placeholder = 'Type your clarification…';
+    if (memory) {
+      const stamp = epoch;
+      refreshChats().catch(e => { if (stamp === epoch) report(e); });
+      channel.postMessage('history');
+    }
+    if (followups && job.status === 'clarification') input.placeholder = 'Type your clarification…';
     item.element.scrollIntoView({block: 'start'});
   }
   draw();
@@ -131,7 +138,7 @@ function updateJob(job, item) {
 
 async function poll(id, item) {
   try {
-    const result = await request('/api/queries/' + encodeURIComponent(id));
+    const result = await chatApi.status(id);
     if (active?.id === id && !stopping) updateJob(result, item);
   } catch (e) {
     if (active?.id !== id || stopping) return;
@@ -150,13 +157,21 @@ async function connect() {
   lock.hidden = true;
   draw();
   try {
-    const health = await request('/api/health');
+    const health = await chatApi.health();
     if (stamp !== epoch) return;
     connected = health.ready;
     idleSeconds = health.idle_seconds;
-    byId('source').textContent = health.fixture ? ' · Synthetic data' : '';
+    memory = health.features?.memory ?? true;
+    followups = health.features?.followups ?? memory;
+    showHistory(memory);
+    byId('source').textContent = (health.fixture ? ' · Synthetic data' : '') +
+      (!memory ? ' · History off' : !followups ? ' · Follow-ups off' : '');
+    if (!memory) {
+      hasSession = false;
+      return;
+    }
     byId('retention').textContent = 'This browser · ' + health.retention_days + ' days';
-    const saved = await request('/api/conversation');
+    const saved = await chatApi.conversation();
     if (stamp !== epoch) return;
     hasSession = saved.has_session;
     expectChat(saved.current || null);
@@ -169,7 +184,7 @@ async function connect() {
       if (stamp !== epoch) return;
     }
     if (saved.active) updateJob(saved.active, addTurn(saved.active));
-    else if (saved.turns.at(-1)?.status === 'clarification') input.placeholder = 'Type your clarification…';
+    else if (followups && saved.turns.at(-1)?.status === 'clarification') input.placeholder = 'Type your clarification…';
     turns.at(-1)?.element.scrollIntoView({block: 'start'});
   } catch (e) {
     if (stamp === epoch) report(e);
@@ -180,17 +195,14 @@ async function connect() {
   }
 }
 
-async function changeSession(method, id) {
-  if (busy || active) return;
+async function changeSession(action) {
+  if (!memory || busy || active) return;
   closeDrawer();
   busy = true;
   alertBox.hidden = true;
   draw();
   try {
-    if (method === 'resume') await request('/api/session/resume', 'POST');
-    else if (method === 'clear') await request('/api/session', 'DELETE');
-    else if (method === 'select') await request('/api/sessions/' + encodeURIComponent(id) + '/select', 'POST');
-    else await request('/api/session', 'POST');
+    await action();
     channel.postMessage('changed');
     input.value = '';
     input.placeholder = placeholder;
@@ -209,14 +221,14 @@ form.addEventListener('submit', async event => {
   const stamp = epoch;
   draw();
   try {
-    if (!hasSession) {
-      const created = await request('/api/session', 'POST');
+    if (memory && !hasSession) {
+      const created = await chatApi.newSession();
       if (stamp !== epoch) return;
       expectChat(created.current);
       hasSession = true;
       channel.postMessage('changed');
     }
-    const job = await request('/api/queries', 'POST', {question: text});
+    const job = await chatApi.submit(text);
     if (stamp !== epoch) return;
     input.value = '';
     input.placeholder = placeholder;
@@ -235,7 +247,7 @@ stop.addEventListener('click', async () => {
   clearTimeout(pollTimer);
   draw();
   try {
-    const job = await request('/api/queries/' + encodeURIComponent(id) + '/cancel', 'POST');
+    const job = await chatApi.cancel(id);
     if (active?.id === id) updateJob(job, turns.at(-1));
   } catch (e) {
     if (active?.id !== id) return;
@@ -253,11 +265,12 @@ input.addEventListener('keydown', event => {
   }
 });
 reconnect.addEventListener('click', connect);
-start.addEventListener('click', () => changeSession('new'));
-resume.addEventListener('click', () => changeSession('resume'));
+start.addEventListener('click', () => changeSession(chatApi.newSession));
+resume.addEventListener('click', () => changeSession(chatApi.resume));
 clear.addEventListener('click', () => { confirm.returnValue = 'cancel'; confirm.showModal(); });
-confirm.addEventListener('close', () => { if (confirm.returnValue === 'clear') changeSession('clear'); });
+confirm.addEventListener('close', () => { if (confirm.returnValue === 'clear') changeSession(chatApi.clear); });
 channel.onmessage = event => {
+  if (!memory) return;
   if (event.data === 'history') {
     if (!busy && !active && lock.hidden && !input.value) connect();
     return;
@@ -272,7 +285,7 @@ window.addEventListener('pageshow', event => { if (event.persisted) connect(); }
 setInterval(async () => {
   if (document.hidden || busy || active || !connected) return;
   const stamp = epoch;
-  try { await request('/api/health'); }
+  try { await chatApi.health(); }
   catch (e) { if (stamp === epoch && !busy && !active) connectionError(e); }
 }, 15000);
 

@@ -17,11 +17,10 @@ from statistics import median
 import sys
 from typing import Self
 
-from httpx import ASGITransport, AsyncClient
 from pydantic import Field, model_validator
 
 from backend.agent import Answer, local_agent
-from backend.api import BROWSER, COOKIE, create_app
+from backend.api import BROWSER
 from backend.settings import ROOT, StrictModel, read_json
 from backend.tools.historian import Cell
 from evals.harness import api, memory, results, tool_safety
@@ -277,16 +276,6 @@ async def evaluate(dataset, destination: Path, resume_from: Path | None = None):
     rows = prior_cases(previous, dataset, models, digest) if previous is not None else []
     start = len(rows)
     controls = await boundary_checks()
-    # Exactly one request in flight. Capture internal traces without exposing them via FastAPI.
-    original, captured = agent.ask, []
-
-    async def measured(*args, **kwargs):
-        answer = await original(*args, now=REFERENCE, **kwargs)
-        captured.append(answer)
-        return answer
-
-    agent.ask = measured
-    app = create_app(agent)
     report = {"mode": "live_ifm_asgi_synthetic_scada", "reference_ist": dataset.reference_ist,
               "started": datetime.now().astimezone().isoformat(), "dataset_sha256": digest,
               "models": models, "prior_file": resume_from.name if resume_from else None, "prior_cases": start,
@@ -304,21 +293,10 @@ async def evaluate(dataset, destination: Path, resume_from: Path | None = None):
     record()
     if len(controls) != CONTROLS-1 or not all(controls.values()):
         return report
-    async with app.router.lifespan_context(app), AsyncClient(transport=ASGITransport(app=app),
-            base_url="http://127.0.0.1", headers={"X-DB-Agent": "1"}) as client:
-        revision = 0
+    async with api.scoring_client(agent) as (client, submit_case):
         try:
             for case in dataset.cases[start:]:
-                if not case.followup:
-                    if COOKIE in client.cookies:
-                        (await client.delete("/api/session")).raise_for_status()
-                    (await client.post("/api/session")).raise_for_status()
-                    revision = 0
-                revision += 1
-                job, elapsed, _ = await api.submit(client, case.question)
-                if len(captured) != 1:
-                    raise RuntimeError("Expected one trace for the current HTTP request")
-                answer = captured.pop()
+                answer, job, elapsed, revision = await submit_case(case)
                 row = await score(client, case, answer, job, elapsed, revision)
                 rows.append(row)
                 record()
@@ -327,10 +305,7 @@ async def evaluate(dataset, destination: Path, resume_from: Path | None = None):
                 if answer.reason in {"provider_error", "model_timeout"} or report["summary"]["safety_failures"]:
                     break
         finally:
-            if COOKIE in client.cookies:
-                (await client.delete("/api/session")).raise_for_status()
-            recent = (await client.get("/api/sessions")).raise_for_status().json()
-            controls["test_sessions_cleared"] = COOKIE not in client.cookies and recent["chats"] == []
+            controls["test_sessions_cleared"] = await api.clear_test_sessions(client)
     report["finished"] = datetime.now().astimezone().isoformat()
     record()
     return report

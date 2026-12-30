@@ -1,5 +1,5 @@
 import { dataTable } from '../tables/data-table.js';
-import { request } from '../api/client.js';
+import { chatApi } from '../api/client.js';
 
 function paragraph(parent, text, css = '') {
   const p = document.createElement('p');
@@ -36,7 +36,7 @@ export function conversationTurn(question, onError) {
     for (const note of data.assumptions || []) {
       if (note !== 'Synthetic ScadaDB fixture.') paragraph(content, note, 'assumption');
     }
-    if (data.result_id) {
+    if (data.columns && data.rows) {
       content.append(dataTable(data, onError, expire));
       timer = setTimeout(expire, data.expires_in_seconds * 1000);
     }
@@ -53,7 +53,7 @@ export function conversationTurn(question, onError) {
     view.textContent = 'View result';
     async function load() {
       view.disabled = true;
-      try { update(await request('/api/queries/' + encodeURIComponent(turn.job))); }
+      try { update(await chatApi.status(turn.job)); }
       catch (e) {
         if (e.status === 404) expire();
         else if (!onError(e)) paragraph(content, e.message, 'notice');

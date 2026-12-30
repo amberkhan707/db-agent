@@ -2,6 +2,7 @@
 import asyncio
 from contextlib import asynccontextmanager
 import json
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -65,8 +66,9 @@ class Reader:
         if params:
             self.calls.append((statement, params))
             self.rows = next(self.data)
-            if self.rows and len(self.rows[0]) != len(self.description):
-                self.description = [SimpleNamespace(name=f"column_{i}") for i in range(len(self.rows[0]))]
+            # Like psycopg, report the compiled projection even on an empty read.
+            self.description = [SimpleNamespace(name=name) for name in
+                                re.findall(r' AS "([^"]+)"', statement.partition(" FROM ")[0])]
 
     async def __aiter__(self):
         for row in self.rows:
@@ -92,6 +94,7 @@ def test_real_graph_steps_and_accounting():
     assert tuple(stages) == answer.steps == ("route", "retrieve", "plan", "ground", "generate",
                                              "validate_sql", "execute", "publish", "summarize")
     assert [c.purpose for c in answer.calls] == ["planner", "sql_generator"]
+    assert answer.verification.outcome == "grounded" and not answer.recoveries
     assert sum(c.metrics.input_tokens for c in answer.calls) == 20
     assert len(db.calls) == 1 and answer.repairs == answer.replans == 0
     assert "SYN_INV01" not in str(agent.clients["sql_generator"].seen)
@@ -113,6 +116,7 @@ def test_user_select_uses_gate_without_models():
     answer = ask(agent, ASSET_SQL)
     assert answer.status == "ok" and not answer.calls and len(db.calls) == 1
     assert [t.tool for t in answer.tools] == ["execute_sql"]
+    assert answer.verification.outcome == "structure_only" and not answer.recoveries
 
 
 @pytest.mark.parametrize("bad", [
@@ -139,6 +143,17 @@ def test_invalid_replans_stop_before_database():
     r = ask(agent)
     assert r.status == "failed" and r.reason == "replan_limit"
     assert r.replans == 2 and len(r.calls) == 3 and not db.calls
+    assert [r.action for r in r.recoveries] == ["replan", "replan", "stop"]
+    assert r.recoveries[-1].reason == "invalid_plan_json" and r.verification is None
+    assert r.steps == ("route", "retrieve", "plan", "plan", "plan")
+
+
+def test_global_budget_stops_before_scheduling_a_replan():
+    agent, db = build([plan("events"), plan()], max_llm_calls=1)
+    answer = ask(agent)
+    assert answer.reason == "model_budget" and answer.replans == 0 and not db.calls
+    assert answer.steps == ("route", "retrieve", "plan")
+    assert [(r.action, r.reason) for r in answer.recoveries] == [("stop", "assets_scope_mismatch")]
 
 
 @pytest.mark.parametrize("draft", [
@@ -154,6 +169,7 @@ def test_repair_before_execution(draft):
     assert agent.clients["sql_generator"].seen[-1]["previous_error"]
     assert "asset_password" not in str(agent.clients["sql_generator"].seen)
     assert [t.tool for t in r.tools] == ["search_schema", "execute_sql"]
+    assert [x.action for x in r.recoveries] == ["repair_sql"] and r.steps.count("generate") == 2
 
 
 def test_repeated_sql_failure_and_global_budget():
@@ -164,12 +180,14 @@ def test_repeated_sql_failure_and_global_budget():
     agent, db = build([plan()], ["{}"]*9, max_llm_calls=2)
     answer = ask(agent)
     assert answer.reason == "model_budget" and len(answer.calls) == 2 and not db.calls
+    assert answer.recoveries[-1].action == "stop" and answer.repairs == 0
 
 
 def test_provider_error_is_sanitized_and_usage_unknown():
     agent, db = build([RuntimeError("provider secret detail")])
     answer = ask(agent)
     assert answer.reason == "provider_error" and answer.calls[0].metrics is None
+    assert not answer.recoveries and answer.verification is None
     assert "secret detail" not in repr(answer) and not db.calls
 
 
@@ -310,11 +328,13 @@ def test_unverified_or_failed_summary_retains_table(reply, reason):
     result = ask(agent)
     assert result.status == "ok" and result.table.rows == (ASSET_ROW,)
     assert result.summary.source == "deterministic" and result.summary.reason == reason
+    assert [(r.stage, r.action, r.reason) for r in result.recoveries] == [("summary", "fallback", reason)]
     assert result.summary.text == "Found 1 asset."
     assert "SYN_INV01" not in str(model.seen) and len(result.calls) == 3
     assert agent.results.download(result.preview.result_id, owner=result.owner)
     public = json.dumps(result.public())
     assert result.owner not in public and result.sql not in public and "private detail" not in public
+    assert "recoveries" not in public and "verification" not in public
 
 
 def test_summary_budget_counts_against_existing_question_budget():
@@ -387,6 +407,42 @@ def memory_ask(agent, text):
     return asyncio.run(agent.ask(text, session=SessionKey.new(), now=REFERENCE))
 
 
+def test_shared_workflow_keeps_memory_trace_and_budget_local_to_each_request(monkeypatch):
+    from langgraph.graph import END, START, StateGraph
+    from backend.agent import SessionKey
+    from backend.agent.graph import GRAPH_NODES
+    from backend.api import PROGRESS
+
+    agent, db = build(batches=[[ASSET_ROW]])
+    agent.memory = FakeMemory()
+    assert set(agent.workflow.get_graph().nodes) == {START, END, *GRAPH_NODES}
+    assert set(PROGRESS) == {*GRAPH_NODES, "remember"}
+
+    def unexpected_compile(*args, **kwargs):
+        pytest.fail("The shared graph should already be compiled")
+
+    monkeypatch.setattr(StateGraph, "compile", unexpected_compile)
+
+    async def scenario():
+        trace = []
+        saved, stateless = await asyncio.gather(
+            agent.ask(ASSET_SQL, session=SessionKey.new(), progress=trace.append),
+            agent.ask("Hello", owner="separate"),
+        )
+        assert saved.status == "ok" and saved.steps == tuple(trace)
+        assert saved.steps[0] == "recall" and saved.steps[-1] == "remember"
+        assert [t.tool for t in saved.tools] == ["manage_memory", "execute_sql", "manage_memory"]
+        assert stateless.status == "greeting" and stateless.steps == ("route",)
+        assert stateless.owner == "separate" and stateless.owner != saved.owner
+        assert not stateless.tools and not stateless.preview and stateless.revision is None
+        rejected = await agent.ask(" DELETE FROM lntds_assets ")
+        assert rejected.status == "rejected" and rejected.steps == ("route", "validate_sql")
+        assert not rejected.calls and not rejected.tools and rejected.sql is None
+        assert len(agent.memory.turns) == len(db.calls) == 1
+
+    asyncio.run(scenario())
+
+
 def test_replayed_sql_executes_fresh_query_and_never_stores_rows():
     agent, db = build(batches=[[ASSET_ROW], [("new-id", "New result", "alias", "location", "N")]])
     agent.memory = FakeMemory()
@@ -453,6 +509,110 @@ def test_memory_outage_does_not_silently_use_stale_context():
     result = memory_ask(agent, ASSET_SQL)
     assert result.status == "ok" and "not updated" in result.assumptions[-1]
     assert not agent.memory.turns
+
+
+def test_one_request_uses_both_retry_budgets_and_fallback_without_extra_db_work(monkeypatch):
+    from unittest.mock import Mock
+    from backend.agent import summary
+    from backend.api import PROGRESS
+
+    facts = Mock(wraps=summary.facts_for)
+    monkeypatch.setattr(summary, "facts_for", facts)
+    agent, db = build([plan("events"), "{}", plan()],
+                      [sql("SELECT asset_id FROM lntds_assets")]*3 + [sql()], [[ASSET_ROW]])
+    agent.clients["summarizer"] = Fake(['{"facts":["answer","unverified"]}'])
+    agent.memory = FakeMemory()
+    result = memory_ask(agent, ASSETS)
+    assert result.status == "ok" and result.summary.text == "Found 1 asset."
+    assert result.replans == 2 and result.repairs == 3 and len(result.calls) == 8
+    assert result.steps == ("recall", "route", "retrieve", "plan", "plan", "plan", "ground",
+                            *(("generate", "validate_sql") * 4), "execute", "publish", "summarize", "remember")
+    assert [r.action for r in result.recoveries] == ["replan"]*2 + ["repair_sql"]*3 + ["fallback"]
+    assert result.recoveries[0].reason == "assets_scope_mismatch"
+    assert agent.clients["planner"].seen[1]["previous_error"] == "assets_scope_mismatch"
+    assert agent.clients["sql_generator"].seen[0]["previous_error"] == ""
+    assert len(db.calls) == len(agent.memory.turns) == 1
+    facts.assert_called_once_with(result.table, result.grounding)
+    assert [t.tool for t in result.tools] == ["manage_memory", "search_schema", "execute_sql", "manage_memory"]
+    assert "recoveries" not in agent.memory.turns[0].model_dump()
+    assert set(result.steps) <= PROGRESS.keys()
+
+
+@pytest.mark.parametrize("bad, reason", [
+    (("2026-12-28T06:00:00", "SYN_INV02", "SYN_ON"), "asset_mismatch"),
+    (("2026-12-29T00:00:00", "SYN_INV01", "SYN_ON"), "window_mismatch"),
+    (("2026-12-28T06:00:00+00:00", "SYN_INV01", "SYN_ON"), "invalid_timestamp"),
+    (("2026-12-28T06:00:00", "SYN_INV01", True), "unexpected_cell_type"),
+])
+def test_successful_read_with_untrusted_rows_fails_before_publication(bad, reason):
+    query = ("SELECT status_timestamp,asset_id,status_code FROM lntds_asset_status "
+             "WHERE asset_id='SYN_INV01' AND status_timestamp>='2026-12-28 00:00:00' "
+             "AND status_timestamp<'2026-12-29 00:00:00' ORDER BY status_timestamp DESC LIMIT 1")
+    agent, db = build([plan("status", ["INV01"])], [sql(query)], [[ASSET], [bad]])
+    agent.memory = FakeMemory()
+    agent.clients["summarizer"] = Fake([])
+    result = memory_ask(agent, "Show the status of INV01 today")
+    assert result.tools[-1].tool == "execute_sql" and result.tools[-1].outcome == "ok"
+    assert result.status == "failed" and result.reason == result.verification.reason == reason
+    assert result.verification.outcome == "rejected" and result.steps[-1] == "execute"
+    assert "publish" not in result.steps and "remember" not in result.steps
+    assert [(r.action, r.reason) for r in result.recoveries] == [("stop", reason)]
+    assert result.table is result.summary is result.preview is None
+    assert len(db.calls) == 2 and len(result.calls) == 2 and not agent.clients["summarizer"].seen
+    assert not agent.results._entries and not agent.memory.turns and not agent.memory.pending
+    assert set(result.public()) == {"status", "message", "assumptions"}
+    assert reason not in str(result.public())
+
+
+@pytest.mark.parametrize("question, wrong, expected", [
+    ("How many times did STATCOM01 switch ON today?", plan("events", ["STATCOM01"], operation="count"),
+     "transitions_scope_mismatch"),
+    ("When was the active power setpoint below measured power for INV01 today?",
+     plan("readings", ["INV01"], "active power"), "setpoint_scope_mismatch"),
+    ("Show INV01 general events.", plan("status", ["INV01"]), "events_scope_mismatch"),
+    ("Show the status of INV01.", plan("events", ["INV01"]), "status_scope_mismatch"),
+    ("Show the latest measurement snapshot for INV01.", plan("status", ["INV01"]), "snapshot_scope_mismatch"),
+    ("Show active power of INV01 today.", plan("events", ["INV01"]), "readings_scope_mismatch"),
+])
+def test_scope_mismatch_does_not_reach_historian(question, wrong, expected):
+    agent, db = build([wrong], max_replans=0)
+    result = ask(agent, question)
+    assert result.reason == "replan_limit" and not db.calls and not result.replans
+    assert result.recoveries[0].reason == expected and result.recoveries[0].action == "stop"
+    assert [c.purpose for c in result.calls] == ["planner"]
+
+
+@pytest.mark.parametrize("question, proposal", [
+    ("Show active power setpoint for INV01.", plan("readings", ["INV01"], "active power setpoint")),
+    ("Active power for INV01 and INV02 today.", plan("compare", ["INV01", "INV02"], "active power")),
+    ("List OFF-to-ON transitions for STATCOM01.", plan("transitions", ["STATCOM01"])),
+    ("Show the current reading for INV01.", plan("snapshot", ["INV01"])),
+])
+def test_scope_checks_preserve_supported_variants(question, proposal):
+    check_plan(Plan.model_validate(json.loads(proposal)), question)
+
+
+def test_alarm_switching_is_not_automatically_an_equipment_transition():
+    agent, db = build([plan("transitions", ["INV01"], operation="count")])
+    result = ask(agent, "How many times did the alarm for INV01 switch ON today?")
+    assert result.status == "clarification" and "alarm trigger" in result.message
+    assert not db.calls and not result.recoveries and not result.verification
+
+
+def test_runtime_tool_rejection_after_preflight_never_enters_repair_loop(monkeypatch):
+    original = ToolSession.dispatch
+
+    async def dispatch(gate, call, **kwargs):
+        if call.name == "execute_sql":
+            # Simulate a different query reaching the runtime gate after valid preflight.
+            call = ToolCall(name="execute_sql", arguments={"sql": "SELECT asset_id FROM lntds_assets"})
+        return await original(gate, call, **kwargs)
+
+    monkeypatch.setattr(ToolSession, "dispatch", dispatch)
+    agent, db = build([plan()], [sql()])
+    result = ask(agent)
+    assert result.status == "failed" and result.reason == result.tools[-1].outcome == "plan_mismatch"
+    assert result.steps[-1] == "execute" and not db.calls and not result.recoveries and not result.repairs
 
 
 def test_cancelling_after_publish_discards_temporary_csv_without_memory_save(monkeypatch):

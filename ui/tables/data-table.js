@@ -21,6 +21,7 @@ export function dataTable(first, onError, expire) {
   const [prev, next] = element.querySelectorAll('.pagination button');
   const download = find('.download');
   const id = first.result_id;
+  download.hidden = !id || first.csv_bytes == null;
   const options = {page: 1, filters: {}, sort_by: null, descending: false};
   let last = first;
   let loading = false;
@@ -28,13 +29,17 @@ export function dataTable(first, onError, expire) {
     select.add(new Option(label(name), name));
     const th = document.createElement('th');
     th.scope = 'col';
+    find('thead tr').append(th);
+    if (!id) {
+      th.textContent = label(name);
+      return th;
+    }
     const sort = document.createElement('button');
     sort.append(label(name));
     sort.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="/ui/assets/icons.svg#sort"/></svg>');
     sort.addEventListener('click', () => refresh({page: 1, sort_by: name,
       descending: options.sort_by === name && !options.descending}));
     th.append(sort);
-    find('thead tr').append(th);
     return th;
   });
 
@@ -60,11 +65,12 @@ export function dataTable(first, onError, expire) {
         }
       }
     }
-    find('.size').textContent = count(page.returned_rows) + ' retrieved · ' + count(page.csv_bytes) + ' bytes';
+    find('.size').textContent = count(page.returned_rows) + ' retrieved' +
+      (page.csv_bytes == null ? '' : ' · ' + count(page.csv_bytes) + ' bytes');
     find('.empty').hidden = !!page.rows.length;
     find('.empty').textContent = page.returned_rows ? 'No records match this filter.' : 'No matching records.';
     find('.table-frame').hidden = !page.rows.length;
-    find('.filters').hidden = !page.returned_rows;
+    find('.filters').hidden = !id || !page.returned_rows;
     const start = (page.page - 1) * page.page_size;
     find('.range').textContent = (page.rows.length ? count(start + 1) + '–' + count(start + page.rows.length) : '0') +
       ' of ' + count(page.matched_rows) + (Object.keys(options.filters).length ? ' matching records' : ' records');
@@ -82,7 +88,7 @@ export function dataTable(first, onError, expire) {
   }
 
   async function refresh(change) {
-    if (loading) return;
+    if (!id || loading) return;
     loading = true;
     error.hidden = true;
     const updated = {...options, ...change};

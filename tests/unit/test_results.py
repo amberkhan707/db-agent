@@ -190,8 +190,8 @@ def _pivot_data():
     plan = Plan(intent="readings", operation="raw", assets=["INV01"], signal=None)
     rules = load_knowledge(load_settings().databases.historian).dictionary.rules
     window = time_window("last 2 analog measurements", REFERENCE, rules)
-    columns = ("record_timestamp", "measurement_id", "measurement_name", "uom", "value", "quality")
-    rows = tuple((f"2026-12-28T{h:02d}:00:00", i, f"power{i}", "kW", h*10+i, 1)
+    columns = ("record_timestamp", "asset_id", "measurement_id", "measurement_name", "uom", "value", "quality")
+    rows = tuple((f"2026-12-28T{h:02d}:00:00", "INV01", i, f"power{i}", "kW", h*10+i, 1)
                  for h in (17, 16, 15) for i in (1, 2))[:-1]
     data = TableResult(columns=columns, rows=rows, truncated=True, limit_reason="row_limit", payload_bytes=0)
     return Grounding(plan, Read("lntds_analog_data", columns), window, (), ()), data

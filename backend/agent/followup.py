@@ -4,10 +4,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 
-from backend.agent.plan import Clarify
-from backend.tools.memory import Turn
+from backend.agent.plan import ASSET_PATTERN, Clarify, Window
+from backend.tools.memory_contract import Turn
 
-_ASSET = r"(?:inv(?:ert[eo]r)?|statcom)[ _-]?\d+"
 _SIGNAL = r"(?:(?:active|real|reactive) power|voltage|current|frequency|running)"
 _DATE = r"\b(?:today|yesterday|\d{4}-\d\d-\d\d)\b"
 _CLOCK = r"\d{1,2}(?::\d{2})?\s*(?:am|pm)?"
@@ -27,6 +26,16 @@ class Resolved:
     replay_sql: str | None = None
 
 
+def anchor_date(question: str, window: Window) -> str:
+    """A follow-up after midnight should keep the original calendar day."""
+    date = window.start.date().isoformat()
+    text = re.sub(r"\b(?:today|yesterday)\b", date, question, flags=re.I)
+    suffix = " on " + date
+    if window.assumed_today and len(text) + len(suffix) <= 2048:
+        text = text.rstrip(" .?!") + suffix
+    return text
+
+
 def _replace(text, old, new):
     pattern = rf"(?<!\w){re.escape(old)}(?!\w)"
     result, count = re.subn(pattern, lambda _: new, text, flags=re.I)
@@ -41,7 +50,7 @@ def resolve_followup(question: str, previous: Turn | None) -> Resolved:
     candidate = re.sub(_PREFIX, "", text, count=1, flags=re.I) if re.match(_PREFIX, text, re.I) else text
     candidate = re.sub(r" (?:instead|please)$", "", candidate, flags=re.I)
     slot = next((key for key, pattern in (
-        ("asset", _ASSET), ("signal", _SIGNAL), ("date", _DATE), ("period", _PERIOD),
+        ("asset", ASSET_PATTERN), ("signal", _SIGNAL), ("date", _DATE), ("period", _PERIOD),
         ("limit", _LIMIT), ("aggregate", _AGG),
     ) if re.fullmatch(pattern, candidate, re.I)), None)
     if not repeat and not slot:
@@ -61,7 +70,7 @@ def resolve_followup(question: str, previous: Turn | None) -> Resolved:
     base = previous.effective.rstrip(" .?!")
     pending = previous.status == "clarification"
     if slot == "asset":
-        mentions = previous.assets or re.findall(rf"\b{_ASSET}\b", base, re.I)
+        mentions = previous.assets or re.findall(rf"\b{ASSET_PATTERN}\b", base, re.I)
         if len(mentions) == 1:
             base = _replace(base, mentions[0], candidate)
         elif pending and not mentions:

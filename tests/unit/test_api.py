@@ -136,6 +136,17 @@ def test_strict_body(payload):
         assert result.status_code == 422
 
 
+def test_job_labels_use_same_sql_boundary_as_graph():
+    from backend.agent.plan import is_direct_sql
+
+    with workspace() as (client, _):
+        start(client)
+        for text in ("sElEcT asset_id FROM lntds_assets", "DELETE FROM lntds_assets", "selective readings"):
+            job = finish(client, "  " + text + "  ")
+            assert is_direct_sql(text) == (text != "selective readings")
+            assert job["question"] == ("SQL query" if is_direct_sql(text) else text)
+
+
 def test_input_size_and_content_type():
     with workspace() as (client, _):
         assert client.post("/api/session", json={"owner": "other-user"}).status_code == 422

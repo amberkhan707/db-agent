@@ -467,3 +467,51 @@ def test_browser_chat_directory_greeting_isolation_idle_and_expiry(servers):
             assert not (await run(b, "recent")).chats
 
     asyncio.run(scenario())
+
+
+def test_verification_replay(servers):
+    """Replay the fixed questions with four deliberate model mistakes. Only private test sockets."""
+    import json
+
+    from psycopg import sql
+
+    from backend.database.catalog import load_knowledge
+    from backend.settings import Settings
+    from backend.tools.memory import PostgresMemory, setup_memory
+    from dev.seed_historian import fixture
+    from evals.harness.planning import REFERENCE
+    from evals.harness.verification import evaluate
+
+    databases, secrets = servers
+    settings = Settings.model_validate({**load_settings().model_dump(), "databases": databases})
+    schema = load_knowledge(databases.historian).catalog
+    batches = fixture(REFERENCE.date())
+    with psycopg.connect(host=databases.historian.host, port=5451, dbname="postgres", user="fixture_admin") as admin:
+        for name, table in schema.tables.items():
+            batch = batches[name]
+            fields = [sql.SQL("{} {} {}").format(sql.Identifier(c), sql.SQL(field.type),
+                      sql.SQL("DEFAULT true" if c == "to_historize" else "")) for c, field in table.columns.items()]
+            admin.execute(sql.SQL("CREATE TABLE {} ({})").format(sql.Identifier(name), sql.SQL(",").join(fields)))
+            keys = [c for c in batch.fields if c in table.columns]
+            indices = [batch.fields.index(k) for k in keys]
+            with admin.cursor().copy(sql.SQL("COPY {} ({}) FROM STDIN").format(
+                    sql.Identifier(name), sql.SQL(",").join(map(sql.Identifier, keys)))) as stream:
+                for row in batch.rows:
+                    stream.write_row(tuple(row[i] for i in indices))
+            admin.execute(sql.SQL("GRANT SELECT ON {} TO reader").format(sql.Identifier(name)))
+    with psycopg.connect(host=databases.memory.host, port=5452, dbname="postgres", user="fixture_admin") as admin:
+        admin.execute("GRANT CREATE ON SCHEMA public TO writer")
+
+    async def scenario():
+        async with open_databases(databases, secrets) as db:
+            await setup_memory(db)
+            report = await evaluate(settings, db.historian, PostgresMemory(settings, secrets))
+            print(json.dumps(report, allow_nan=False))
+            failures = {r["id"]: r["failed"] for r in report["cases"] if r["failed"]}
+            assert not failures, failures
+            assert report["correct"] == report["total"] == 25 and report["cleanup"]
+            async with db.memory() as conn:
+                for name in ("db_agent_sessions", "store", "checkpoints"):
+                    assert await one(conn, f"SELECT count(*) FROM {name}") == (0,)
+
+    asyncio.run(scenario())

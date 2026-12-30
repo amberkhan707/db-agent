@@ -1,0 +1,422 @@
+{
+  "mode": "post_hoc_offline_catalog_only",
+  "time": "2026-12-30T00:28:01.997439+05:30",
+  "model_calls": 0,
+  "db_calls": 0,
+  "tool": "ToolSession.search_schema",
+  "metric": "Expected primary table present in top k for standalone answerable questions. Excludes follow-ups and boundary controls. Variants are separate probes.",
+  "k": 4,
+  "dataset_sha256": {
+    "acceptance.json": "6cb236f29351b5e7e9afbc84b76deee08770e980d3df0fca9e809e4405068ae0",
+    "interview.json": "c337bd5c418d2626d8f4dde940a052a5389ec277e20f279d4602fc0540d24c7e"
+  },
+  "hits": 38,
+  "total": 39,
+  "U13_lexical_probes": {
+    "turn ON": [
+      "lntds_assets"
+    ],
+    "switch ON": [
+      "lntds_discrete_data",
+      "lntds_asset_measurement_extended",
+      "lntds_asset_types_measurements",
+      "lntds_assets"
+    ],
+    "turned ON": [
+      "lntds_discrete_data",
+      "lntds_asset_measurement_extended",
+      "lntds_asset_types_measurements",
+      "lntds_assets"
+    ]
+  },
+  "cases": [
+    {
+      "id": "A01",
+      "expected": "lntds_assets",
+      "retrieved": [
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A02",
+      "expected": "lntds_asset_status",
+      "retrieved": [
+        "lntds_assets",
+        "lntds_asset_status",
+        "lntds_latest_data",
+        "lntds_asset_status_codes"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A03",
+      "expected": "lntds_alarm_events",
+      "retrieved": [
+        "lntds_alarm_events",
+        "lntds_alarm_configuration"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A04",
+      "expected": "lntds_alarm_events",
+      "retrieved": [
+        "lntds_alarm_events",
+        "lntds_alarm_configuration"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A05",
+      "expected": "lntds_event_source",
+      "retrieved": [
+        "lntds_assets",
+        "lntds_event_source"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A06",
+      "expected": "lntds_event_source",
+      "retrieved": [
+        "lntds_assets",
+        "lntds_event_source"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A07",
+      "expected": "lntds_latest_data",
+      "retrieved": [
+        "lntds_assets",
+        "lntds_asset_types_measurements",
+        "lntds_latest_data",
+        "lntds_asset_meas_map"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A08",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A09",
+      "expected": "lntds_discrete_data",
+      "retrieved": [
+        "lntds_discrete_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A10",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A11",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A12",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A13",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A14",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A15",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A16",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A17",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A18",
+      "expected": "lntds_discrete_data",
+      "retrieved": [
+        "lntds_discrete_data",
+        "lntds_asset_measurement_extended",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A19",
+      "expected": "lntds_discrete_data",
+      "retrieved": [
+        "lntds_discrete_data",
+        "lntds_asset_measurement_extended",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A20",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_asset_meas_map",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A21",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "A22",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U01",
+      "expected": "lntds_asset_status",
+      "retrieved": [
+        "lntds_asset_status",
+        "lntds_asset_status_codes",
+        "lntds_assets",
+        "lntds_discrete_data"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U02",
+      "expected": "lntds_alarm_events",
+      "retrieved": [
+        "lntds_alarm_events",
+        "lntds_alarm_configuration"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U03",
+      "expected": "lntds_alarm_events",
+      "retrieved": [
+        "lntds_alarm_events",
+        "lntds_compliance_data",
+        "lntds_alarm_configuration"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U04",
+      "expected": "lntds_event_source",
+      "retrieved": [
+        "lntds_assets",
+        "lntds_event_source"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U05",
+      "expected": "lntds_latest_data",
+      "retrieved": [
+        "lntds_assets",
+        "lntds_asset_types_measurements",
+        "lntds_latest_data",
+        "lntds_asset_meas_map"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U06",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U07",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U08",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U09",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U10",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U11",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U12",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U13",
+      "expected": "lntds_discrete_data",
+      "retrieved": [
+        "lntds_assets"
+      ],
+      "hit": false
+    },
+    {
+      "id": "U14",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_asset_meas_map",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U15",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U16",
+      "expected": "lntds_discrete_data",
+      "retrieved": [
+        "lntds_discrete_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    },
+    {
+      "id": "U17",
+      "expected": "lntds_analog_data",
+      "retrieved": [
+        "lntds_analog_data",
+        "lntds_asset_types_measurements",
+        "lntds_assets"
+      ],
+      "hit": true
+    }
+  ]
+}

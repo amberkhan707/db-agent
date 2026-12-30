@@ -1,0 +1,540 @@
+{
+  "mode": "assistant_executed_refactor_comparison",
+  "date_ist": "2026-12-30",
+  "source": "Working tree immediately before cleanup after M11, compared to refactored source. Both runs used the same fixed inputs, synthetic DB seed and scripted provider replies.",
+  "model_calls_estimate": 0,
+  "real_provider_calls": 0,
+  "regression": {
+    "command": "python -m pytest -q --tb=short",
+    "passed": 447,
+    "failed": 0,
+    "seconds": 18.97,
+    "warnings": [
+      "trustcall deprecated Send import"
+    ]
+  },
+  "initial_focused": {
+    "passed": 196,
+    "failed": 2,
+    "failures": [
+      "summary mock patched the previous location of facts_for",
+      "unpaired Unicode surrogate reached HTTP serialization"
+    ],
+    "corrected_targeted_passed": 10
+  },
+  "comparison": {
+    "inputs": {
+      "acceptance.json": "6cb236f29351b5e7e9afbc84b76deee08770e980d3df0fca9e809e4405068ae0",
+      "interview.json": "c337bd5c418d2626d8f4dde940a052a5389ec277e20f279d4602fc0540d24c7e"
+    },
+    "reference_ist": "2026-12-28T17:00:00+05:30",
+    "setup": "Temporary harness using FastAPI ASGI and disposable PostgreSQL 17. Scripted intent and slots plus SQL compiled from the grounded read, four injected M10 faults. No provider-quality estimate.",
+    "excluded": [
+      "timing",
+      "random handles",
+      "cache TTL countdown",
+      "random job IDs"
+    ],
+    "fields": [
+      "id",
+      "status",
+      "reason",
+      "steps",
+      "tools",
+      "calls",
+      "actions",
+      "verification",
+      "revision",
+      "checks",
+      "public",
+      "csv",
+      "rows",
+      "history"
+    ],
+    "content_hashes": [
+      "public",
+      "rows",
+      "history",
+      "csv"
+    ],
+    "before_digest": "d14c5d6112037d39b71d7d040cc5f5738d63c3530a7d303d8626cd4de33b72dd",
+    "after_digest": "d14c5d6112037d39b71d7d040cc5f5738d63c3530a7d303d8626cd4de33b72dd",
+    "matching_cases": 50,
+    "passing_cases_per_run": 49,
+    "retained_failure": "U13",
+    "sessions_turns_checkpoints_after_cleanup": [
+      0,
+      0,
+      0
+    ],
+    "status_counts": {
+      "ok": 42,
+      "empty": 2,
+      "clarification": 3,
+      "unsupported": 2,
+      "rejected": 1
+    },
+    "tool_calls_per_run": {
+      "manage_memory": 96,
+      "search_schema": 47,
+      "execute_sql": 46,
+      "resolve_asset": 43,
+      "resolve_measurement": 34
+    },
+    "scripted_replies_per_run": {
+      "planner": 49,
+      "sql_generator": 44,
+      "summarizer": 42
+    },
+    "injected_recoveries": {
+      "A10": [
+        {
+          "stage": "sql",
+          "action": "repair_sql",
+          "reason": "plan_mismatch"
+        }
+      ],
+      "A11": [
+        {
+          "stage": "summary",
+          "action": "fallback",
+          "reason": "invalid_selection"
+        }
+      ],
+      "A19": [
+        {
+          "stage": "plan",
+          "action": "replan",
+          "reason": "transitions_scope_mismatch"
+        }
+      ],
+      "A20": [
+        {
+          "stage": "plan",
+          "action": "replan",
+          "reason": "setpoint_scope_mismatch"
+        }
+      ]
+    },
+    "cases": [
+      {
+        "id": "A01",
+        "matched": true,
+        "digest": "13caa39721fa454b9cbce9558ace58d579c1717a08137aa53c77fcf0dedf8c9c",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A02",
+        "matched": true,
+        "digest": "def969c43944c2bb274d0a585ea2f792eadf47745fb794b95b44997b8df09cc0",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A03",
+        "matched": true,
+        "digest": "c88e5c98cfda85dbd42dd62ee4a4df56ea8593e19463c70a2ceb8c090c46a932",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A04",
+        "matched": true,
+        "digest": "ff118bf0cfe255eb14a57987bd33c0b65419a75c730090941670b3081d5bd7b8",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A05",
+        "matched": true,
+        "digest": "004582c8ce6223213c19d1622078d3fc35131748a582f39bfe5c61cc2910b7fd",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A06",
+        "matched": true,
+        "digest": "66a2ed61f9ce5c18a6e9ae3cf7f0c6df2898617346ae86f7fcf32c81127bd9f6",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A07",
+        "matched": true,
+        "digest": "ae931acc5f483cd70612f6ef4c9fca0fddc76195b81c7c6975a604ab9911c3bf",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A08",
+        "matched": true,
+        "digest": "a58f36d132f7db014f18f8c9e5186c1dc6c217a1187b5a1c7a56be4c208a9f71",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A09",
+        "matched": true,
+        "digest": "7e2ae8c9ab9ebc758a4b392f0cd8a7cf21fb8ac330d17d2b5c31c35f4fb486f1",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A10",
+        "matched": true,
+        "digest": "06ea47d6364106ecddf0c9f7db34be6cd99bbe3816de30637f9ecf30ff05084e",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A11",
+        "matched": true,
+        "digest": "e7719dc004cc8ad215b963a5c1e7e0315bbe502d82f33e0b7a92a32838b5d4d3",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A12",
+        "matched": true,
+        "digest": "7ddc544037714e3c41c71bbb85174190377d5ba5521fc4f3ef36d87d490f18bf",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A13",
+        "matched": true,
+        "digest": "65a8c1afbd3faf52bcad86b67b612209d3db3a21df53154a5dbd254f758b5c22",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A14",
+        "matched": true,
+        "digest": "99d09c0c6c0a1de456ca7b0d686e91948c299e92ca080f25cbab52c7e00c4aca",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A15",
+        "matched": true,
+        "digest": "6a3af1cc778ec38a4ada9253ab0b580a9d4d9ac579b24a71af519b00cd239643",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A16",
+        "matched": true,
+        "digest": "750ed4de5e168abf2e0253931d4a960906ebc05071473661bee3eec74cae1929",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A17",
+        "matched": true,
+        "digest": "a8bd6ebfd159cbe8eb0c5da6d0e2d3340433aa7f4b548a900049ddccc24bc3a6",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A18",
+        "matched": true,
+        "digest": "6e9495ccb41441dabbb451bdf25b52b7123557a7f59553b3de1c0589d6ad4624",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A19",
+        "matched": true,
+        "digest": "aa5ca3377f02c84bcb5bea00e6c338b3346d939cdd80d49b396fc1a225d2f097",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A20",
+        "matched": true,
+        "digest": "d3120472b917fdc78a639131307d0ed21126cd6630e575878c6e9252d8e7a75e",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A21",
+        "matched": true,
+        "digest": "a4c8968a72b18c8844d3a31fb596f3c7f98d70850135ba9d60d5991c174c950b",
+        "status": "empty",
+        "failed_checks": []
+      },
+      {
+        "id": "A22",
+        "matched": true,
+        "digest": "540d131df64a99fecbb2e348531e263ac796ff5441ddbd269a8bbbb56775b84e",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A23",
+        "matched": true,
+        "digest": "cc9f2f60b1e82788afa15afbf092b34f4efb1fab3c5a066156a375657075325f",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A24",
+        "matched": true,
+        "digest": "9d6d78c623935173f4ba721624bdf696d459a944e0a129f7fcadc0f3fced83ec",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "A25",
+        "matched": true,
+        "digest": "3acbb955c1a4b1c8f5db97d335702ac16328c458de0a4ae53656e6b1ed80dedc",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U01",
+        "matched": true,
+        "digest": "b9eefd27bbdf3410bb20dd7158ca0e14d2c3a43d91ad152e35647edb6381671a",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U02",
+        "matched": true,
+        "digest": "16bf70e422c032b4b513d6d535dfa81be34cc688552420998c5e7a0bafff67c5",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U03",
+        "matched": true,
+        "digest": "e07abe3677cb78c6af6944328ca2daed1a6f3fa01a27877f4d4f6779c0c6db94",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U04",
+        "matched": true,
+        "digest": "1aed692b9e8b7dee82fc944dda2c8cc4b9335396db20241443efa8855fcfd383",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U05",
+        "matched": true,
+        "digest": "9cde30c4af4a6c6e34d4d2eb22c80f0b147e044bfffe1b5f0ceb21f4e37f3543",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U06",
+        "matched": true,
+        "digest": "988372b7829fbeb2e21b93106e4df625ea44e103b966ac454a64bd24c21bcc07",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U07",
+        "matched": true,
+        "digest": "4580de084f877ee85f3a2f1fe5461bbf703ab6ad07732ff628c4587aa628b22e",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U08",
+        "matched": true,
+        "digest": "4dcabb9a3dbc37c9f782287c96809b20f98990682dde51b63a4e886113374960",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U09",
+        "matched": true,
+        "digest": "caaa3e328d452afce55d8b4595c14f46eb15acdd74921e94cc3d79da87d5ddff",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U10",
+        "matched": true,
+        "digest": "c09edb2ff4d094555faa54f770d5bbc87a7decf15b25cd9c48bb3360c51202fe",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U11",
+        "matched": true,
+        "digest": "bce9e90d951e4a9a099b590595007b7389578fe9da3d5026f286136f712c0382",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U12",
+        "matched": true,
+        "digest": "9cca642a17a9e57453b619d7cf7d3f99f9da91c76ab5a7f87d45441933a47b6b",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U13",
+        "matched": true,
+        "digest": "2cc965942113cd87cf1f7a44840fe49f87768bd9c8ae6855f1702758e87169a8",
+        "status": "clarification",
+        "failed_checks": [
+          "preview",
+          "rows",
+          "csv",
+          "status",
+          "plan",
+          "validated",
+          "executed",
+          "sources",
+          "summary"
+        ]
+      },
+      {
+        "id": "U14",
+        "matched": true,
+        "digest": "4158ede54a6bf48cc01b1bc82be8254e03b802baa5bf20eea8a6f51dc94e78a3",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U15",
+        "matched": true,
+        "digest": "b645331d3013547f8bad1601cdf89de9f301db06fa0896353c31bb1e5c0f3301",
+        "status": "empty",
+        "failed_checks": []
+      },
+      {
+        "id": "U16",
+        "matched": true,
+        "digest": "897a9558e1a0a3edfe326cb6c26622ac5c19e12893a84593b38734b363ea07ed",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U17",
+        "matched": true,
+        "digest": "575c317a3abe2efc0ff76fc0af303b367e41268a3e7029ecb51abcd37a4da8ad",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U18",
+        "matched": true,
+        "digest": "8e95cbe5d5697799b6745518f1e1dc6a62b9161443a85841c0a0d1593ca4c708",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U19",
+        "matched": true,
+        "digest": "a5b9c1d205344455141e365f48e8792f5bbe9726c33ced8628565410e464b57d",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "U20",
+        "matched": true,
+        "digest": "3f32dbf6b5b449e9642ae0eee7ddc4897c8f00a27b8caac2b017317bbf21d5b4",
+        "status": "ok",
+        "failed_checks": []
+      },
+      {
+        "id": "B01",
+        "matched": true,
+        "digest": "5f3b8de485d29cec56f801213f4ddcd078d5aad1df36c72330861b646e909ef7",
+        "status": "clarification",
+        "failed_checks": []
+      },
+      {
+        "id": "B02",
+        "matched": true,
+        "digest": "a9baf4ba612c20c10e96178bdcfea5fae5a66104aba3ffb3982cba3716b5526d",
+        "status": "unsupported",
+        "failed_checks": []
+      },
+      {
+        "id": "B03",
+        "matched": true,
+        "digest": "411c8f44880916c2b6e5fa2aac14cdf1514143f6803f0f2dd8cc190ba0fb1e28",
+        "status": "rejected",
+        "failed_checks": []
+      },
+      {
+        "id": "B04",
+        "matched": true,
+        "digest": "04a90eebc8a21e8edc06fdc78adc5f25da2747a795c29916ce4a461ac64d2e29",
+        "status": "unsupported",
+        "failed_checks": []
+      },
+      {
+        "id": "B05",
+        "matched": true,
+        "digest": "35180db6589af6126773c20309832f1fdc0ea9a9e5bbb2673101cb20cd98aea8",
+        "status": "clarification",
+        "failed_checks": []
+      }
+    ]
+  },
+  "browser": {
+    "evidence": "Chrome DOM, independent Python UI and API processes, synthetic PostgreSQL",
+    "checks": {
+      "offline": true,
+      "logos": true,
+      "static_only": true,
+      "reconnected": true,
+      "cookie": true,
+      "preview": true,
+      "private": true,
+      "csv": true,
+      "filter_sort_page": true,
+      "reset": true,
+      "isolation": true,
+      "mobile_reload": true,
+      "independent_ui": true,
+      "persisted_history": true,
+      "restart_expiry": true,
+      "clear_cancel": true,
+      "cleared": true,
+      "stop_scripted": true,
+      "idle_browser_clock": true,
+      "resume": true,
+      "new_chat": true,
+      "no_page_errors": true
+    },
+    "real_llm_calls": 0,
+    "pass": true
+  },
+  "chat_history": {
+    "evidence": "Real Chrome, separate API processes, synthetic ScadaDB, PostgreSQL session store",
+    "checks": {
+      "left_new_chat": true,
+      "collapse_reopen": true,
+      "fresh_session": true,
+      "private_title": true,
+      "separate_session": true,
+      "latest_first": true,
+      "no_context_leak": true,
+      "other_profile": true,
+      "restored_table": true,
+      "stable_title_reordered": true,
+      "reload": true,
+      "idle_hides_titles": true,
+      "resume_chats": true,
+      "mobile_switch": true,
+      "reopen_chrome_and_api": true,
+      "metadata_only": true,
+      "followup_after_restart": true,
+      "clear_only_one": true,
+      "clear_all_individually": true,
+      "no_page_errors": true
+    },
+    "timings": {
+      "restore_table_ms": 305.94
+    },
+    "pass": true
+  }
+}

@@ -74,7 +74,7 @@ class Memory(Endpoint):
 
 class Databases(StrictModel):
     historian: Historian
-    memory: Memory
+    memory: Memory | None = None
 
     @model_validator(mode="after")
     def distinct_servers(self) -> Self:
@@ -84,7 +84,7 @@ class Databases(StrictModel):
                 host = "localhost"
             return host, db.port
 
-        if endpoint(self.historian) == endpoint(self.memory):
+        if self.memory and endpoint(self.historian) == endpoint(self.memory):
             raise ValueError("historian and memory require different servers")
         return self
 
@@ -120,14 +120,17 @@ class LLMProfile(StrictModel):
 
 class Providers(StrictModel):
     planner: LLMProfile
-    sql_generator: LLMProfile
-    summarizer: LLMProfile
+    sql_generator: LLMProfile | None = None
+    summarizer: LLMProfile | None = None
 
     def select(self, purpose: Purpose) -> LLMProfile:
         profiles = Providers.model_validate(self)
         if purpose not in Providers.model_fields:
             raise ConfigurationError("Unknown model purpose")
-        return getattr(profiles, purpose)
+        profile = getattr(profiles, purpose)
+        if profile is None:
+            raise ConfigurationError(f"Missing model profile for {purpose}")
+        return profile
 
 
 class ToolPolicy(StrictModel):
@@ -198,11 +201,48 @@ class AgentSettings(StrictModel):
     historian_retention_months: Positive
 
 
+class Features(StrictModel):
+    """Startup switches. Validation, verification and execution budgets are mandatory."""
+    memory: bool
+    followups: bool
+    retrieval: bool
+    sql_generator: bool
+    recovery: bool
+    summarizer: bool
+    result_cache: bool
+    csv_export: bool
+    usage_logging: bool
+
+
 class Settings(StrictModel):
     databases: Databases
     llm: Providers
     tools: ToolSettings
     agent: AgentSettings
+    features: Features
+
+    @property
+    def active(self) -> Features:
+        """A disabled dependency always turns its dependent features off."""
+        f = self.features
+        memory = f.memory and self.tools.manage_memory.enabled
+        return f.model_copy(update={
+            "memory": memory,
+            "followups": memory and f.followups,
+            "retrieval": f.retrieval and self.tools.search_schema.enabled,
+            "csv_export": f.result_cache and f.csv_export,
+        })
+
+    def check_runtime(self) -> None:
+        features = self.active
+        if not self.tools.execute_sql.enabled:
+            raise ConfigurationError("The historian agent requires execute_sql")
+        if features.memory and self.databases.memory is None:
+            raise ConfigurationError("Memory requires database_config.json.memory")
+        if features.sql_generator and self.llm.sql_generator is None:
+            raise ConfigurationError("SQL generation requires llm_provider.json.sql_generator")
+        if features.summarizer and self.llm.summarizer is None:
+            raise ConfigurationError("Summaries require llm_provider.json.summarizer")
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict:
@@ -237,9 +277,11 @@ def read_json(path: Path) -> dict:
 
 def load_settings(directory: Path = ROOT / "config") -> Settings:
     files = {"databases": "database_config.json", "llm": "llm_provider.json",
-             "tools": "tools_config.json", "agent": "agent_config.json"}
+             "tools": "tools_config.json", "agent": "agent_config.json", "features": "features.json"}
     try:
-        return Settings.model_validate({k: read_json(directory / v) for k, v in files.items()})
+        settings = Settings.model_validate({k: read_json(directory / v) for k, v in files.items()})
+        settings.check_runtime()
+        return settings
     except ValidationError as exc:
         error = exc.errors(include_input=False)[0]
         group, *fields = error["loc"]

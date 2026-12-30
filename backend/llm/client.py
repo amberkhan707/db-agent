@@ -1,12 +1,14 @@
 """The market-agent complete(system, user) contract and per-attempt accounting."""
 from __future__ import annotations
 
+import asyncio
+import json
 import time
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Protocol
 
-from backend.settings import LLMProfile
+from backend.settings import LLMProfile, Providers, Purpose, StrictModel, parse_json
 
 
 class InvalidUsage(ValueError):
@@ -61,3 +63,59 @@ def measured_call(client: LLMClient, profile: LLMProfile, system: str, user: str
                 + reply.output_tokens * Decimal(str(profile.output_usd_per_million))) / 1_000_000
     return reply, CallMetrics(client.model_name, elapsed, reply.input_tokens,
                               reply.output_tokens, cost, reply.finish_reason)
+
+
+@dataclass(frozen=True)
+class Attempt:
+    purpose: str
+    metrics: CallMetrics | None
+    outcome: str
+    elapsed_ms: float
+
+
+class InferenceStopped(Exception):
+    """A provider or budget failure that ends this generation attempt."""
+
+
+class ModelSession:
+    """One question shares one model budget across planning, SQL and summary."""
+
+    def __init__(self, clients: dict[str, LLMClient], profiles: Providers, max_calls: int):
+        self.clients = clients
+        self.profiles = profiles
+        self.max_calls = max_calls
+        self.calls: list[Attempt] = []
+
+    @property
+    def exhausted(self) -> bool:
+        return len(self.calls) >= self.max_calls
+
+    async def request[T: StrictModel](self, purpose: Purpose, instruction: str, payload: dict, shape: type[T]) -> T:
+        profile = self.profiles.select(purpose)
+        if self.exhausted:
+            raise InferenceStopped("model_budget")
+        content = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+        # Conservative UTF-8 input bound. Usage accounting uses reported provider tokens.
+        if len((instruction + content).encode()) + 64 > profile.max_input_tokens:
+            raise InferenceStopped("input_budget")
+        started, metrics, status = time.perf_counter(), None, "provider_error"
+        try:
+            try:
+                reply, metrics = await asyncio.wait_for(
+                    asyncio.to_thread(measured_call, self.clients[purpose], profile, instruction, content),
+                    timeout=profile.timeout_seconds + 1)
+            except TimeoutError:
+                status = "model_timeout"
+                raise InferenceStopped(status) from None
+            except Exception:
+                raise InferenceStopped(status) from None
+            status = "invalid_json"
+            if reply.finish_reason not in (None, "stop") or len(reply.text) > 65536:
+                status = "incomplete_reply"
+                raise ValueError(status)
+            output = shape.model_validate(parse_json(reply.text))
+            status = "parsed"
+            return output
+        finally:
+            elapsed = round((time.perf_counter() - started) * 1000, 3)
+            self.calls.append(Attempt(purpose, metrics, status, elapsed))

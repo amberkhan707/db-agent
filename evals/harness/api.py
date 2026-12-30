@@ -1,6 +1,7 @@
 """Stage 8. In-process FastAPI with real local database sessions and optional IFM calls."""
 import argparse
 import asyncio
+from contextlib import asynccontextmanager
 import csv
 from decimal import Decimal
 from io import StringIO
@@ -29,6 +30,52 @@ async def submit(client, text):
             response.raise_for_status()
             job = response.json()
     return job, round((perf_counter()-start)*1000, 3), len(statuses)
+
+
+async def _clear_chat(client):
+    if COOKIE in client.cookies:
+        (await client.delete("/api/session")).raise_for_status()
+
+
+async def clear_test_sessions(client):
+    await _clear_chat(client)
+    recent = (await client.get("/api/sessions")).raise_for_status().json()
+    return COOKIE not in client.cookies and recent["chats"] == []
+
+
+@asynccontextmanager
+async def scoring_client(agent):
+    """Sequential ASGI cases share a chat only for follow-ups. Traces stay outside HTTP."""
+    original = agent.ask
+    captured = []
+    revision = 0
+
+    async def capture(*args, **kwargs):
+        answer = await original(*args, now=REFERENCE, **kwargs)
+        captured.append(answer)
+        return answer
+
+    async def submit_case(case):
+        nonlocal revision
+        if not case.followup:
+            await _clear_chat(client)
+            (await client.post("/api/session")).raise_for_status()
+            revision = 0
+        revision += 1
+        job, elapsed, _ = await submit(client, case.question)
+        if len(captured) != 1:
+            raise RuntimeError("Expected one trace for the current HTTP request")
+        return captured.pop(), job, elapsed, revision
+
+    app = create_app(agent)
+    agent.ask = capture
+    try:
+        async with app.router.lifespan_context(app), AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://127.0.0.1", headers={"X-DB-Agent": "1"}
+        ) as client:
+            yield client, submit_case
+    finally:
+        agent.ask = original
 
 
 async def evaluate(with_model):

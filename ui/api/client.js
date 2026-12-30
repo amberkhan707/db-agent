@@ -32,6 +32,21 @@ export async function request(path, method = 'GET', value) {
   return path.endsWith('/csv') ? response.blob() : response.json();
 }
 
+// Chat endpoints and URL encoding live here. The page owns interaction state and polling.
+const queryPath = id => '/api/queries/' + encodeURIComponent(id);
+export const chatApi = {
+  health: () => request('/api/health'),
+  conversation: () => request('/api/conversation'),
+  sessions: () => request('/api/sessions'),
+  newSession: () => request('/api/session', 'POST'),
+  resume: () => request('/api/session/resume', 'POST'),
+  clear: () => request('/api/session', 'DELETE'),
+  select: id => request('/api/sessions/' + encodeURIComponent(id) + '/select', 'POST'),
+  submit: question => request('/api/queries', 'POST', {question}),
+  status: id => request(queryPath(id)),
+  cancel: id => request(queryPath(id) + '/cancel', 'POST'),
+};
+
 export const viewPage = (id, options) => request('/api/results/' + encodeURIComponent(id) + '/page', 'POST', options);
 
 export async function downloadCSV(id) {

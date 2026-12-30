@@ -4,6 +4,8 @@ ConditionPathExists=%h/.local/share/db-agent/pg17-memory/PG_VERSION
 
 [Service]
 Type=notify
+WorkingDirectory=%h/Documents/agent/db-agent
+ExecCondition=%h/Documents/agent/db-agent/.venv/bin/python -m backend.main --feature-enabled memory
 RuntimeDirectory=db-agent-memory
 RuntimeDirectoryMode=0700
 UMask=0077

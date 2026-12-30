@@ -32,10 +32,16 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !backdrop.hidden) dismiss();
 });
 function layout() {
-  toggle(!compact.matches && !document.body.classList.contains('sidebar-closed'));
+  toggle(!sidebar.hidden && !compact.matches && !document.body.classList.contains('sidebar-closed'));
 }
 compact.addEventListener('change', layout);
 layout();
+
+export function showHistory(enabled) {
+  if (sidebar.hidden === !enabled) return;
+  sidebar.hidden = open.hidden = !enabled;
+  toggle(enabled && !compact.matches);
+}
 
 export function renderChats(items, current, onSelect) {
   const fragment = document.createDocumentFragment();

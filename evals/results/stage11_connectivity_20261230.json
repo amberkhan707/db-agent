@@ -1,0 +1,16 @@
+{
+  "config": "pass",
+  "databases": {
+    "status": "not_run"
+  },
+  "llm": {
+    "status": "pass",
+    "purpose": "planner",
+    "model": "openai:IFM/K2-Horizon-375B-A23B",
+    "latency_ms": 1307.33,
+    "input_tokens": 22,
+    "output_tokens": 41,
+    "projected_usd": "0.0000432",
+    "finish_reason": "stop"
+  }
+}

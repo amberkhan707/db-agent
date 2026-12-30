@@ -7,7 +7,7 @@ from datetime import datetime
 from psycopg import sql
 
 from backend.agent.plan import Clarify, Plan, Window
-from backend.tools import Asset, Measurement, SchemaResult
+from backend.tools import Asset, Measurement
 from backend.tools.historian import TableResult, _size
 
 
@@ -56,7 +56,7 @@ def _stamp(value: datetime) -> str:
     return value.isoformat(sep=" ")
 
 
-def contract(plan: Plan, context: SchemaResult, window: Window | None, assets: tuple[Asset, ...],
+def contract(plan: Plan, sources: tuple[str, ...], window: Window | None, assets: tuple[Asset, ...],
              signals: tuple[Measurement, ...], question: str, fixture: bool) -> Grounding:
     intent = plan.intent
     where = []
@@ -113,7 +113,7 @@ def contract(plan: Plan, context: SchemaResult, window: Window | None, assets: t
             # The timestamp pivot needs labels and units. IDs remain in the input to detect collisions.
             table += " d"
             join = "lntds_asset_types_measurements m ON d.measurement_id = m.id"
-            columns = ("d.record_timestamp", "d.measurement_id", "m.measurement_name",
+            columns = ("d.record_timestamp", "d.asset_id", "d.measurement_id", "m.measurement_name",
                        "m.uom", "d.measurement_value", "d.quality")
             where[0] = ("d.asset_id", "=", assets[0].asset_id)
             clock, order = "d.record_timestamp", "d.record_timestamp DESC"
@@ -125,7 +125,7 @@ def contract(plan: Plan, context: SchemaResult, window: Window | None, assets: t
     required = {table.split()[0]}
     if join:
         required.add(join.split()[0])
-    if not required <= {hit.table for hit in context.tables}:
+    if not required.issubset(sources):
         raise Clarify("I could not match the requested source. Which measurement or table should I use?")
     if clock and window:
         where.extend([(clock, ">=", _stamp(window.start)), (clock, "<", _stamp(window.end))])
@@ -158,40 +158,51 @@ def _table(columns: tuple, rows: list, budget: int) -> TableResult:
     return TableResult(columns=columns, rows=tuple(rows), truncated=False, payload_bytes=size)
 
 
+def _transitions(g: Grounding, data: TableResult, prior: TableResult | None, budget: int) -> TableResult:
+    """Count OFF → ON changes using the state before the requested window."""
+    plan = g.plan
+    if data.truncated or (prior and prior.truncated):
+        raise UnreliableResult("incomplete_history")
+    if not data.rows:
+        return _table(("transitions",) if plan.operation == "count" else ("record_timestamp", "quality"), [], budget)
+    off, on = directions(g.signals[0])
+    previous = prior.rows[0][3] if prior and prior.rows else None
+    if prior and len(prior.rows) > 1 and prior.rows[0][0] == prior.rows[1][0]:
+        raise UnreliableResult("duplicate_state")
+    changes, seen = [], set()
+    for stamp, _, _, value, quality in reversed(data.rows):
+        if stamp in seen:
+            raise UnreliableResult("duplicate_state")
+        seen.add(stamp)
+        if value not in {off, on} or (value == on and previous not in {off, on}):
+            raise UnreliableResult("unknown_previous_state")
+        if previous == off and value == on:
+            changes.append((stamp, quality))
+        previous = value
+    if plan.operation == "count":
+        return _table(("transitions",), [(len(changes),)], budget)
+    return _table(("record_timestamp", "quality"), list(reversed(changes)), budget)
+
+
 def finish(g: Grounding, data: TableResult, prior: TableResult | None, budget: int) -> TableResult:
     """Comparisons use exact timestamps. Never infer a zero count from missing state history."""
     plan = g.plan
     n = g.window.last_n if g.window else None
-    if plan.intent not in {"transitions", "setpoint", "compare", "readings"} or (
-            plan.intent == "readings" and (plan.operation != "raw" or (g.signals and not n))):
-        return data
     if plan.intent == "transitions":
-        if data.truncated or (prior and prior.truncated):
-            raise UnreliableResult("incomplete_history")
-        if not data.rows:
-            return _table(("transitions",) if plan.operation == "count" else ("record_timestamp", "quality"), [], budget)
-        off, on = directions(g.signals[0])
-        previous = prior.rows[0][3] if prior and prior.rows else None
-        if prior and len(prior.rows) > 1 and prior.rows[0][0] == prior.rows[1][0]:
-            raise UnreliableResult("duplicate_state")
-        changes, seen = [], set()
-        for stamp, _, _, value, quality in reversed(data.rows):
-            if stamp in seen:
-                raise UnreliableResult("duplicate_state")
-            seen.add(stamp)
-            if value not in {off, on} or (value == on and previous not in {off, on}):
-                raise UnreliableResult("unknown_previous_state")
-            if previous == off and value == on:
-                changes.append((stamp, quality))
-            previous = value
-        if plan.operation == "count":
-            return _table(("transitions",), [(len(changes),)], budget)
-        return _table(("record_timestamp", "quality"), list(reversed(changes)), budget)
+        return _transitions(g, data, prior, budget)
+    raw_series = plan.intent == "readings" and plan.operation == "raw"
+    if plan.intent in {"setpoint", "compare"} or (raw_series and (not g.signals or n is not None)):
+        return _pivot(g, data, n, budget)
+    return data
 
+
+def _pivot(g: Grounding, data: TableResult, n: int | None, budget: int) -> TableResult:
+    """Group readings at exact timestamps, preserving gaps and incomplete history."""
+    plan = g.plan
     if data.truncated and not data.rows:
         raise UnreliableResult("incomplete_history")
     if not data.rows and not g.signals:
-        return _table(data.columns, [], budget)
+        return _table(tuple(c for c in data.columns if c != "asset_id"), [], budget)
     # Reads are timestamp DESC. A cutoff may split the oldest timestamp's signals.
     # A different, older timestamp proves the previous group was complete.
     source_rows = data.rows
@@ -211,7 +222,7 @@ def finish(g: Grounding, data: TableResult, prior: TableResult | None, budget: i
             break
         cells = groups.setdefault(stamp, {})
         if not g.signals:
-            _, key, name, unit, value, quality = row
+            _, _, key, name, unit, value, quality = row
             if not name:
                 raise UnreliableResult("missing_signal_label")
             labels[key] = f"{name} ({unit})" if unit else name

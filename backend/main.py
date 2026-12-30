@@ -11,13 +11,17 @@ from pathlib import Path
 from psycopg import Error as PostgresError
 
 from backend.database.catalog import load_knowledge
-from backend.database.connection import DatabaseError, open_databases
+from backend.database.connection import DatabaseError, inspect_historian, open_databases
 from backend.database.inspection import check_inventory, read_inventory
-from backend.settings import ROOT, ConfigurationError, Purpose, Secrets, Settings, load_secrets, load_settings
+from backend.settings import ROOT, ConfigurationError, Features, Purpose, Secrets, Settings, load_secrets, load_settings
 
 
 async def check_databases(settings: Settings, secrets: Secrets) -> None:
     source = settings.databases.historian
+    if not settings.active.memory:
+        async with inspect_historian(source, secrets) as conn:
+            check_inventory(await read_inventory(conn, source.schema_name), load_knowledge(source), source)
+        return
     async with open_databases(settings.databases, secrets) as db, db.historian() as conn:
         live = await read_inventory(conn, source.schema_name)
         check_inventory(live, load_knowledge(source), source)
@@ -27,6 +31,8 @@ def check_llm(settings: Settings, secrets: Secrets, purpose: Purpose) -> dict:
     from backend.llm.client import measured_call
     from backend.llm.provider import build_llm_client
 
+    if purpose in ("sql_generator", "summarizer") and not getattr(settings.active, purpose):
+        raise ConfigurationError(f"{purpose} is disabled")
     profile = settings.llm.select(purpose)
     client = build_llm_client(profile, secrets.api_key(purpose))
     reply, metrics = measured_call(client, profile, "Reply with exactly OK.", "Connectivity check.")
@@ -37,7 +43,9 @@ def check_llm(settings: Settings, secrets: Secrets, purpose: Purpose) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config-dir", type=Path, default=ROOT / "config")
-    parser.add_argument("--check-db", action="store_true", help="Connect to both configured servers")
+    parser.add_argument("--features", action="store_true", help="List effective switches, workflow nodes and tools")
+    parser.add_argument("--feature-enabled", choices=Features.model_fields, help="Exit successfully if enabled")
+    parser.add_argument("--check-db", action="store_true", help="Connect to enabled database servers")
     parser.add_argument("--check-llm", choices=["planner", "sql_generator", "summarizer"],
                         help="Make one real model call with a fixed, non-business prompt")
     args = parser.parse_args(argv)
@@ -51,6 +59,14 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"config": "fail", "error": "Invalid knowledge files or allowlist mismatch"}))
         return 1
     report = {"config": "pass", "databases": {"status": "not_run"}, "llm": {"status": "not_run"}}
+    if args.feature_enabled:
+        return int(not getattr(settings.active, args.feature_enabled))
+    if args.features:
+        from backend.agent.graph import active_nodes
+        from backend.tools.registry import active_tools
+
+        report.update(features=settings.active.model_dump(), nodes=active_nodes(settings.active),
+                      tools=list(active_tools(settings)))
     # Never print connection strings, user identifiers, secrets, raw SDK errors or model text.
     logging.getLogger("psycopg.pool").setLevel(logging.ERROR)
     failed = False
@@ -63,7 +79,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.check_db:
             try:
                 asyncio.run(check_databases(settings, secrets))
-                report["databases"] = {"status": "pass", "historian": "read_only", "memory": "read_write"}
+                report["databases"] = {"status": "pass", "historian": "read_only",
+                                       "memory": "read_write" if settings.active.memory else "disabled"}
             except (ConfigurationError, DatabaseError) as exc:
                 report["databases"] = {"status": "fail", "error": str(exc)}
                 failed = True

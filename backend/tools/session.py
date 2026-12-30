@@ -5,21 +5,19 @@ import asyncio
 from collections import Counter
 from dataclasses import dataclass
 from time import perf_counter
-from types import MappingProxyType
-from typing import Callable
 
 from psycopg import Error, errors
 
-from backend.database.catalog import Knowledge, load_knowledge
+from backend.database.catalog import load_knowledge
 from backend.database.connection import DatabaseError
 from backend.settings import Identifier, Settings, StrictModel, ToolPolicy, parse_json
-from backend.tools.historian import HistorianSource, TableResult, _execute_sql, _lookup_values, _read_many
-from backend.tools.memory import MemoryAccess, MemoryErrorCode, MemoryInput, MemoryResult, _manage_memory
-from backend.tools.resolution import Resolution, ResolutionPlan, _resolve_asset, _resolve_measurement, resolve
-from backend.tools.retrieval import SchemaResult, _search_schema
+from backend.tools.historian import HistorianSource, TableResult, _execute_sql, _read_many
+from backend.tools.memory_contract import MemoryErrorCode, MemoryInput, MemoryResult, SessionAccess
+from backend.tools.registry import REGISTRY, Prepared, active_tools
+from backend.tools.resolution import Resolution, ResolutionPlan, resolve
+from backend.tools.retrieval import SchemaResult
 from backend.tools.sql_validation import SQLRejected, _Query
 
-Prepared = _Query | ResolutionPlan | SchemaResult | MemoryInput
 ToolResult = TableResult | Resolution | SchemaResult | MemoryResult
 
 
@@ -30,22 +28,6 @@ class ToolCall(StrictModel):
 
 class ToolError(RuntimeError):
     """Short stable reason code. Raw query, input values and driver detail stay out of logs."""
-
-
-@dataclass(frozen=True)
-class ToolSpec:
-    prepare: Callable[[dict, Knowledge, Settings], Prepared] | None
-
-
-# No model-controlled imports or callables. Unimplemented entries fail closed even if enabled.
-REGISTRY = MappingProxyType({
-    "search_schema": ToolSpec(_search_schema),
-    "resolve_asset": ToolSpec(_resolve_asset),
-    "resolve_measurement": ToolSpec(_resolve_measurement),
-    "lookup_values": ToolSpec(_lookup_values),
-    "execute_sql": ToolSpec(_execute_sql),
-    "manage_memory": ToolSpec(_manage_memory),
-})
 
 
 @dataclass(frozen=True)
@@ -63,8 +45,9 @@ class ToolTrace:
 
 class ToolSession:
     def __init__(self, settings: Settings, historian: HistorianSource, *, permissions: frozenset[str],
-                 memory: MemoryAccess | None = None):
+                 memory: SessionAccess | None = None):
         self._settings = Settings.model_validate(settings)
+        self.registry = active_tools(self._settings)
         self._knowledge = load_knowledge(self._settings.databases.historian)
         self._source = historian
         self._memory = memory
@@ -92,15 +75,15 @@ class ToolSession:
             raise ToolError("invalid_request") from None
 
     def _prepare(self, call: ToolCall, *, charge: bool) -> Prepared:
-        spec = REGISTRY.get(call.name)
-        if spec is None:
+        if call.name not in REGISTRY:
             raise ToolError("unknown_tool")
         policy: ToolPolicy = getattr(self._settings.tools, call.name)
         if self._counts[call.name] >= policy.max_attempts:
             raise ToolError("tool_budget")
         if charge:
             self._counts[call.name] += 1
-        if not policy.enabled:
+        spec = self.registry.get(call.name)
+        if spec is None:
             raise ToolError("disabled")
         if policy.permission not in self._permissions:
             raise ToolError("permission_denied")
@@ -133,6 +116,14 @@ class ToolSession:
         self._check_budget()
         self._verify_contract(self._prepare(self._decode(raw), charge=False), expected_sql)
 
+    async def _run_memory(self, plan: MemoryInput) -> MemoryResult:
+        try:
+            return MemoryResult.model_validate(await self._memory.dispatch(plan))
+        except MemoryErrorCode as exc:
+            raise ToolError(str(exc)) from None
+        except Exception:
+            raise ToolError("memory_unavailable") from None
+
     async def dispatch(self, raw: str | ToolCall, *, expected_sql: str | None = None) -> ToolResult:
         async with self._lock:
             self._check_budget()
@@ -148,12 +139,7 @@ class ToolSession:
                 self._verify_contract(plan, expected_sql)
                 try:
                     if isinstance(plan, MemoryInput):
-                        try:
-                            result = MemoryResult.model_validate(await self._memory.dispatch(plan))
-                        except MemoryErrorCode as exc:
-                            raise ToolError(str(exc)) from None
-                        except Exception:
-                            raise ToolError("memory_unavailable") from None
+                        result = await self._run_memory(plan)
                         count, status = len(result.turns), plan.action
                     elif isinstance(plan, SchemaResult):
                         result = plan

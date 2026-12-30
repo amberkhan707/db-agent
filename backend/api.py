@@ -1,42 +1,36 @@
 """Loopback FastAPI application. One process owns active jobs and temporary exports."""
 from __future__ import annotations
 
-import asyncio
 from contextlib import asynccontextmanager
-from contextvars import Context
-from dataclasses import dataclass, field
-import logging
 import os
 import re
 import secrets
-from time import monotonic
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import Field, ValidationError
+from pydantic import Field, ValidationError, field_validator
 
 from backend.agent import Agent, PageRequest, ResultUnavailable, SessionKey, local_agent
-from backend.settings import StrictModel, parse_json
+from backend.agent.plan import normalize_question
+from backend.jobs import EXPIRED, PROGRESS, Jobs
+from backend.settings import StrictModel, load_settings, parse_json
 from backend.tools import ToolError
 
+OWNER = "db_agent_owner"
 COOKIE = "db_agent_session"
 BROWSER = "db_agent_browser"
-PROGRESS = {
-    "recall": "Reading session context", "route": "Checking your request",
-    "retrieve": "Finding relevant data sources", "plan": "Understanding your question",
-    "ground": "Checking assets and measurements", "generate": "Preparing the query",
-    "validate_sql": "Verifying the query", "execute": "Reading the historian",
-    "publish": "Preparing the table", "summarize": "Checking the summary",
-    "remember": "Saving session context",
-}
-EXPIRED = "This result is no longer available. Please run the question again."
 UNAVAILABLE = "The agent is unavailable. Please reconnect and try again."
-logger = logging.getLogger("uvicorn.error")
 
 
 class Question(StrictModel):
+    # The bounded string also rejects unpaired Unicode surrogates before the job starts.
     question: str = Field(min_length=1, max_length=2048)
+
+    @field_validator("question")
+    @classmethod
+    def valid_question(cls, value: str) -> str:
+        return normalize_question(value)
 
 
 async def body(request: Request, model):
@@ -48,11 +42,7 @@ async def body(request: Request, model):
             raise HTTPException(413, "Request too large.")
         data.extend(chunk)
     try:
-        value = parse_json(data.decode("utf-8"))
-        parsed = model.model_validate(value)
-        if isinstance(parsed, Question) and (not parsed.question.strip() or "\x00" in parsed.question):
-            raise ValueError
-        return parsed
+        return model.model_validate(parse_json(data.decode("utf-8")))
     except (ValueError, RecursionError):
         raise HTTPException(422, "Check your question or table options.") from None
 
@@ -65,119 +55,17 @@ def session_key(request: Request, chat_id: str | None = None):
         raise HTTPException(401, "Start a new chat to continue.") from None
 
 
-@dataclass(repr=False)
-class Job:
-    owner: str
-    label: str
-    id: str = field(default_factory=lambda: secrets.token_urlsafe(18))
-    task: asyncio.Task | None = None
-    step: str = "route"
-    outcome: dict | None = None
-    revision: int | None = None
-    expires: float = float("inf")
-
-    def progress(self, step):
-        self.step = step
-
-    def public(self, agent):
-        if self.outcome is None:
-            return {"id": self.id, "question": self.label, "status": "working", "progress": PROGRESS[self.step],
-                    "can_cancel": self.step != "remember"}
-        data = {"id": self.id, "question": self.label, **self.outcome}
-        if handle := data.get("result_id"):
-            try:
-                data.update(agent.results.page(handle, owner=self.owner).model_dump(mode="json"))
-            except ResultUnavailable:
-                data = {"id": self.id, "question": self.label, "status": "expired", "message": EXPIRED}
-        return data
-
-
-class Jobs:
-    """Keep identifiers and small public messages only. Read each page through ResultStore."""
-    def __init__(self):
-        self.items: dict[str, Job] = {}
-
-    def prune(self):
-        for job in list(self.items.values()):
-            if job.expires <= monotonic():
-                self.items.pop(job.id, None)
-
-    def expire_after(self, job, seconds):
-        job.expires = monotonic() + seconds
-        asyncio.get_running_loop().call_later(seconds, self.prune, context=Context())
-
-    def running(self, owner):
-        return next((j for j in self.items.values() if j.owner == owner and j.outcome is None), None)
-
-    def get(self, owner, job_id):
-        self.prune()
-        job = self.items.get(job_id)
-        if not job or job.owner != owner:
-            raise HTTPException(404, EXPIRED)
-        return job
-
-    def start(self, agent: Agent, key, owner, text: str):
-        self.prune()
-        if self.running(owner):
-            raise HTTPException(409, "A request is already running in this chat.")
-        if sum(j.outcome is None for j in self.items.values()) >= 12:
-            raise HTTPException(429, "The agent is busy. Please try again shortly.")
-        if len(self.items) >= 128:
-            oldest = next(j for j in self.items.values() if j.outcome is not None)
-            self.items.pop(oldest.id)
-        direct = re.match(r"(?i)^(select|with|insert|delete|update|drop|alter|truncate|create|copy|grant|call)\b", text)
-        job = Job(owner, "SQL query" if direct else text)
-        self.items[job.id] = job
-        job.task = asyncio.create_task(self._run(job, agent, key, text))
-        return job
-
-    async def _run(self, job, agent, key, text):
-        try:
-            answer = await agent.ask(text, session=key, progress=job.progress)
-            job.revision = answer.revision
-            job.outcome = {k: v for k, v in answer.public().items()
-                           if k in {"status", "message", "assumptions", "summary", "result_id"}}
-            if answer.calls:
-                metrics = [c.metrics for c in answer.calls]
-                known = all(m and m.projected_usd is not None for m in metrics)
-                logger.info("Completed job %s calls=%d input=%s output=%s projected_usd=%s", job.id, len(metrics),
-                            sum(m.input_tokens for m in metrics) if known else "unknown",
-                            sum(m.output_tokens for m in metrics) if known else "unknown",
-                            sum(m.projected_usd for m in metrics) if known else "unknown")
-        except asyncio.CancelledError:
-            job.outcome = {"status": "cancelled", "message": "Request stopped."}
-        except Exception:
-            job.outcome = {"status": "failed", "message": "The request could not be completed. Please try again."}
-        finally:
-            self.expire_after(job, agent.settings.agent.result_ttl_minutes * 60)
-            job.task = None
-
-    async def cancel(self, job):
-        task = job.task
-        if not task or job.step == "remember":
-            raise HTTPException(409, "This request is already finishing.")
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
-        if job.outcome is None:  # Cancelled before the coroutine's first scheduled step.
-            job.outcome = {"status": "cancelled", "message": "Request stopped."}
-            job.task = None
-            self.expire_after(job, 60)
-
-    async def close(self):
-        tasks = [j.task for j in self.items.values() if j.task]
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-
-
 def create_app(agent: Agent | None = None):
+    settings = agent.settings if agent is not None else load_settings()
+    features = settings.active
     jobs = Jobs()
+    chats = APIRouter()
 
     @asynccontextmanager
     async def lifespan(app):
         nonlocal agent
         if agent is None:
-            agent = await local_agent(fixture=os.getenv("DB_AGENT_FIXTURE") == "1")
+            agent = await local_agent(fixture=os.getenv("DB_AGENT_FIXTURE") == "1", settings=settings)
         try:
             yield
         finally:
@@ -209,7 +97,7 @@ def create_app(agent: Agent | None = None):
                     return JSONResponse({"detail": "This action takes no arguments."}, status_code=422)
         expected = request.headers.get("x-db-chat")
         current = request.cookies.get(COOKIE, "none") if BROWSER in request.cookies else "none"
-        if expected is not None and expected != current:
+        if features.memory and expected is not None and expected != current:
             return JSONResponse({"detail": "Chat changed in another tab. Reconnect to continue."}, status_code=409)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
@@ -229,6 +117,7 @@ def create_app(agent: Agent | None = None):
     @app.get("/api/health")
     async def health():
         return {"ready": agent is not None, "fixture": agent.fixture,
+                "features": features.model_dump(),
                 "idle_seconds": agent.settings.agent.session_idle_minutes * 60,
                 "retention_days": agent.settings.agent.history_retention_days}
 
@@ -240,10 +129,9 @@ def create_app(agent: Agent | None = None):
 
     def check_switch(request: Request):
         if COOKIE in request.cookies and BROWSER in request.cookies:
-            if jobs.running(agent._bind(session_key(request)).thread):
-                raise HTTPException(409, "Stop the current request first.")
+            jobs.require_idle(agent._bind(session_key(request)).thread)
 
-    @app.post("/api/session")
+    @chats.post("/api/session")
     async def new_session(request: Request, response: Response):
         check_switch(request)
         browser = request.cookies.get(BROWSER, "")
@@ -253,7 +141,7 @@ def create_app(agent: Agent | None = None):
         set_active(response, key)
         return {"status": "ready", "current": key.token}
 
-    @app.get("/api/sessions")
+    @chats.get("/api/sessions")
     async def recent(request: Request):
         if BROWSER not in request.cookies:
             return {"chats": [], "current": None, "idle_seconds": None}
@@ -264,7 +152,7 @@ def create_app(agent: Agent | None = None):
         return {"chats": [c.model_dump() for c in result.chats], "current": current,
                 "idle_seconds": result.idle_remaining}
 
-    @app.post("/api/sessions/{chat_id}/select")
+    @chats.post("/api/sessions/{chat_id}/select")
     async def select_chat(chat_id: str, request: Request, response: Response):
         check_switch(request)
         try:
@@ -277,27 +165,24 @@ def create_app(agent: Agent | None = None):
         set_active(response, key)
         return {"status": "ready"}
 
-    @app.post("/api/session/resume")
+    @chats.post("/api/session/resume")
     async def resume(request: Request, response: Response):
         if COOKIE not in request.cookies and BROWSER in request.cookies:
             return await new_session(request, response)
         await agent.resume_session(session_key(request))
         return {"status": "ready"}
 
-    @app.delete("/api/session")
+    @chats.delete("/api/session")
     async def clear(request: Request, response: Response):
         key = session_key(request)
         owner = agent._bind(key).thread
-        if jobs.running(owner):
-            raise HTTPException(409, "Stop the current request first.")
+        jobs.require_idle(owner)
         await agent.clear_session(key)
-        for job in list(jobs.items.values()):
-            if job.owner == owner:
-                jobs.items.pop(job.id, None)
+        jobs.forget(owner)
         response.delete_cookie(COOKIE, path="/api/", httponly=True, samesite="strict")
         return {"status": "cleared"}
 
-    @app.get("/api/conversation")
+    @chats.get("/api/conversation")
     async def conversation(request: Request, response: Response):
         if COOKIE not in request.cookies or BROWSER not in request.cookies:
             return {"has_session": False, "turns": [], "active": None}
@@ -309,48 +194,65 @@ def create_app(agent: Agent | None = None):
                 raise
             response.delete_cookie(COOKIE, path="/api/", httponly=True, samesite="strict")
             return {"has_session": False, "turns": [], "active": None}
-        jobs.prune()
-        recent = {j.revision: j.id for j in jobs.items.values() if j.owner == owner and j.revision}
+        recent = jobs.recent_ids(owner)
         for n, turn in enumerate(turns, revision - len(turns) + 1):
             turn["job"] = recent.get(n)
         current = jobs.running(owner)
         return {"has_session": True, "current": key.token, "turns": turns, "idle_seconds": remaining,
                 "active": current.public(agent) if current else None}
 
+    if features.memory:
+        app.include_router(chats)
+
+    async def access(request: Request, response: Response | None = None):
+        if features.memory:
+            key = session_key(request)
+            owner, _, idle, _ = await agent.browser_session(key)
+            return owner, key, idle
+        # A session-only cookie scopes jobs and temporary results without a chat record.
+        owner = request.cookies.get(OWNER, "")
+        if not re.fullmatch(r"[A-Za-z0-9_-]{43}", owner):
+            if response is None:
+                raise HTTPException(401, "Run the question again in this browser.")
+            owner = secrets.token_urlsafe(32)
+            response.set_cookie(OWNER, owner, httponly=True, samesite="strict", path="/api/")
+        return owner, None, None
+
     @app.post("/api/queries", status_code=202)
-    async def submit(request: Request):
-        text = (await body(request, Question)).question.strip()
-        key = session_key(request)
-        owner, *_ = await agent.browser_session(key)
+    async def submit(request: Request, response: Response):
+        text = (await body(request, Question)).question
+        owner, key, _ = await access(request, response)
         job = jobs.start(agent, key, owner, text)
         return job.public(agent)
 
     @app.get("/api/queries/{job_id}")
     async def status(job_id: str, request: Request):
-        owner, _, idle, _ = await agent.browser_session(session_key(request))
+        owner, _, idle = await access(request)
         return {**jobs.get(owner, job_id).public(agent), "idle_seconds": idle}
 
     @app.post("/api/queries/{job_id}/cancel")
     async def stop(job_id: str, request: Request):
-        owner, *_ = await agent.browser_session(session_key(request))
+        owner, *_ = await access(request)
         job = jobs.get(owner, job_id)
         await jobs.cancel(job)
         return job.public(agent)
 
-    @app.post("/api/results/{handle}/page")
     async def page(handle: str, request: Request):
         options = await body(request, PageRequest)
-        owner, *_ = await agent.browser_session(session_key(request))
+        owner, *_ = await access(request)
         try:
             return agent.results.page(handle, owner=owner, options=options).model_dump(mode="json")
         except ValueError:
             raise HTTPException(422, "Check the page, filter or sort column.") from None
 
-    @app.get("/api/results/{handle}/csv")
     async def csv(handle: str, request: Request):
-        owner, *_ = await agent.browser_session(session_key(request))
+        owner, *_ = await access(request)
         content = agent.results.download(handle, owner=owner)
         return Response(content, media_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": 'attachment; filename="historian.csv"'})
 
+    if features.result_cache:
+        app.post("/api/results/{handle}/page")(page)
+    if features.csv_export:
+        app.get("/api/results/{handle}/csv")(csv)
     return app

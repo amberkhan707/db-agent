@@ -3,9 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from contextvars import Context
-import csv
 from dataclasses import dataclass
-from io import StringIO
 import math
 import secrets
 from threading import RLock
@@ -14,16 +12,13 @@ from typing import Annotated, Callable
 
 from pydantic import Field
 
+from backend.agent.csv_export import Export, ResultTooWide, export_table
 from backend.settings import AgentSettings, StrictModel
-from backend.tools.historian import Cell, TableResult, _size
+from backend.tools.historian import Cell, TableResult
 
 
 class ResultUnavailable(LookupError):
     """Identical response for an unknown, expired, revoked or cross-owner handle."""
-
-
-class ResultTooWide(ValueError):
-    """The header or first complete record cannot fit."""
 
 
 class PageRequest(StrictModel):
@@ -43,56 +38,23 @@ class ResultPage(StrictModel):
     returned_rows: int
     truncated: bool
     limit_reason: str | None
-    csv_bytes: int
-    result_id: str
+    csv_bytes: int | None
+    result_id: str | None
     expires_in_seconds: int
 
 
-@dataclass(frozen=True, repr=False)
-class Export:
-    table: TableResult
-    content: bytes
-
-
-def _spreadsheet_cell(cell: Cell) -> Cell:
-    # Treat spreadsheet formulas as text. Real negative numeric values stay numeric.
-    if isinstance(cell, str) and (cell.startswith(("\t", "\r", "\n"))
-            or cell.lstrip().lstrip("\ufeff").lstrip().startswith(("=", "+", "-", "@", "＝", "＋", "－", "＠"))):
-        return "'" + cell
-    return cell
-
-
-def export_table(data: TableResult, max_bytes: int) -> Export:
+def inline_preview(data: TableResult, settings: AgentSettings) -> ResultPage:
+    """One bounded response with no cache handle or export."""
     data = TableResult.model_validate(data)
-    if type(max_bytes) is not int or not 1 <= max_bytes <= 2_000_000:
-        raise ValueError("Invalid CSV byte limit")
-    buf = StringIO(newline="")
-    writer = csv.writer(buf, quoting=csv.QUOTE_NOTNULL, lineterminator="\r\n")
-
-    def encode(row):
-        buf.seek(0)
-        buf.truncate()
-        writer.writerow(_spreadsheet_cell(cell) for cell in row)
-        return buf.getvalue().encode("utf-8")
-
-    output = bytearray(encode(data.columns))
-    if len(output) > max_bytes:
-        raise ResultTooWide("header_limit")
-    kept = 0
-    for row in data.rows:
-        encoded = encode(row)
-        if len(output) + len(encoded) > max_bytes:
-            break
-        output.extend(encoded)
-        kept += 1
-    if not kept and (data.rows or data.truncated):
-        raise ResultTooWide("record_limit")
-    rows = data.rows[:kept]
-    reason = "csv_limit" if kept < len(data.rows) else data.limit_reason
-    size = 2 + _size(data.columns) + sum(1 + _size(row) for row in rows)
-    table = TableResult(columns=data.columns, rows=rows, payload_bytes=size,
-                        truncated=data.truncated or kept < len(data.rows), limit_reason=reason)
-    return Export(table, bytes(output))
+    size = settings.page_size
+    count = len(data.rows)
+    limited = count > size
+    return ResultPage(
+        columns=data.columns, rows=data.rows[:size], page=1, page_size=size, total_pages=int(bool(count)),
+        matched_rows=count, returned_rows=count, truncated=data.truncated or limited,
+        limit_reason="preview_limit" if limited else data.limit_reason, csv_bytes=None, result_id=None,
+        expires_in_seconds=settings.result_ttl_minutes * 60,
+    )
 
 
 @dataclass(repr=False)
@@ -111,7 +73,9 @@ def _sort_key(value: Cell):
 
 class ResultStore:
     """Single-process cache. The trusted caller supplies the anonymous owner key, never the model."""
-    def __init__(self, settings: AgentSettings, *, clock: Callable[[], float] = time.monotonic):
+    def __init__(self, settings: AgentSettings, *, export_enabled: bool = True,
+                 clock: Callable[[], float] = time.monotonic):
+        self.export_enabled = export_enabled
         self.settings = AgentSettings.model_validate(settings)
         self._clock = clock
         self._entries: dict[str, _Entry] = {}
@@ -148,7 +112,8 @@ class ResultStore:
     def publish(self, table: TableResult, *, owner: str) -> tuple[TableResult, ResultPage]:
         if type(owner) is not str or not owner.strip():
             raise ValueError("Missing result owner")
-        export = export_table(table, self.settings.csv_max_bytes)
+        export = (export_table(table, self.settings.csv_max_bytes) if self.export_enabled
+                  else Export(TableResult.model_validate(table), None))
         key = secrets.token_urlsafe(24)
         ttl = self.settings.result_ttl_minutes * 60
         with self._lock:
@@ -174,7 +139,10 @@ class ResultStore:
             return entry
 
     def download(self, key: str, *, owner: str) -> bytes:
-        return self._get(key, owner).export.content
+        content = self._get(key, owner).export.content
+        if content is None:
+            raise ResultUnavailable("CSV export is disabled.")
+        return content
 
     def page(self, key: str, *, owner: str, options: PageRequest | None = None) -> ResultPage:
         entry = self._get(key, owner)
@@ -201,5 +169,6 @@ class ResultStore:
         return ResultPage(
             columns=data.columns, rows=rows[start:start+size], page=request.page, page_size=size,
             matched_rows=len(rows), total_pages=pages, returned_rows=len(data.rows), truncated=data.truncated,
-            limit_reason=data.limit_reason, csv_bytes=len(entry.export.content), result_id=key,
+            limit_reason=data.limit_reason, result_id=key,
+            csv_bytes=len(entry.export.content) if entry.export.content is not None else None,
             expires_in_seconds=max(0, math.ceil(entry.deadline-self._clock())))

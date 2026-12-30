@@ -2,85 +2,24 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from contextlib import AbstractAsyncContextManager
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, field
 from hashlib import sha256
-import secrets
-from typing import Annotated, Literal, Self
 from uuid import UUID, uuid4
 
 from langgraph.checkpoint.base import empty_checkpoint
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.store.postgres.aio import AsyncPostgresStore
 from langmem import create_manage_memory_tool
-from pydantic import Field, model_validator
 
-from backend.database.connection import Connections, open_databases
-from backend.settings import Secrets, Settings, StrictModel, Text
-
-
-OpaqueId = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{43}$")]
-
-
-class SessionKey(StrictModel):
-    token: OpaqueId = Field(repr=False, exclude=True)
-    # Browser chats require both a public selector and the private profile credential.
-    browser: OpaqueId | None = Field(default=None, repr=False, exclude=True)
-
-    @classmethod
-    def new(cls, *, browser: str | None = None):
-        return cls(token=secrets.token_urlsafe(32), browser=browser)
+from backend.database.connection import MemoryConnection, open_databases, open_memory
+from backend.settings import Secrets, Settings
+from backend.tools.memory_contract import (
+    MemoryErrorCode, MemoryInput, MemoryResult, RecentChat, SessionKey, Turn,
+)
 
 
-class RecentChat(StrictModel):
-    id: OpaqueId
-    title: str = Field(min_length=1, max_length=96)
-
-
-class Turn(StrictModel):
-    """Deliberately no table, result handle, raw model text, generated summary or owner."""
-    question: str = Field(min_length=1, max_length=2048, repr=False)
-    effective: str = Field(min_length=1, max_length=2048, repr=False)
-    status: Literal["ok", "empty", "partial", "clarification", "greeting"]
-    message: str = Field(min_length=1, max_length=512)
-    assets: list[Annotated[Text, Field(max_length=64)]] = Field(max_length=2)
-    signal: Annotated[Text, Field(max_length=128)] | None
-    sql: str | None = Field(max_length=16384, repr=False)
-    direct: bool
-    date_ist: str = Field(pattern=r"^\d{4}-\d\d-\d\d$")
-
-    @model_validator(mode="after")
-    def valid_shape(self) -> Self:
-        if (self.sql is None) != (self.status in {"clarification", "greeting"}):
-            raise ValueError("Unverified SQL")
-        if self.direct and (self.sql is None or self.question != "SQL query" or self.effective != "SQL query"):
-            raise ValueError("Direct SQL must be private")
-        return self
-
-    def public(self):
-        return self.model_dump(include={"question", "effective", "message", "status", "date_ist"})
-
-
-class MemoryInput(StrictModel):
-    action: Literal["open", "load", "save", "history", "clear", "resume", "check", "recent"]
-
-
-class MemoryResult(StrictModel):
-    revision: int = Field(ge=0)
-    turns: tuple[Turn, ...] = ()
-    chats: tuple[RecentChat, ...] = ()
-    idle_remaining: int | None = Field(default=None, ge=0)
-
-
-class MemoryErrorCode(RuntimeError):
-    """Only stable reason codes reach the runtime gate."""
-
-
-def _manage_memory(arguments, knowledge, settings):
-    return MemoryInput.model_validate(arguments)
-
-
-async def setup_memory(db: Connections):
+async def setup_memory(db: MemoryConnection):
     """Explicit migration on the verified writable server only, outside the request path."""
     async with db.memory_setup() as conn:
         await AsyncPostgresSaver(conn).setup()
@@ -113,7 +52,7 @@ async def _erase(conn, thread):
     await conn.execute("DELETE FROM store WHERE prefix = %s", ("dbagent." + thread,))
 
 
-async def purge_expired(db: Connections) -> int:
+async def purge_expired(db: MemoryConnection) -> int:
     """Delete the registry, checkpoints and exact LangMem namespace in one transaction."""
     async with db.memory() as conn:
         rows = await (await conn.execute(
@@ -126,7 +65,7 @@ async def purge_expired(db: Connections) -> int:
 @dataclass(repr=False)
 class MemoryAccess:
     """One binding per request. Pending save content comes only from the host graph."""
-    database: Callable[[], AbstractAsyncContextManager[Connections]]
+    database: Callable[[], AbstractAsyncContextManager[MemoryConnection]]
     thread: str
     idle_minutes: int
     days: int
@@ -135,6 +74,7 @@ class MemoryAccess:
     browser_scope: str | None = None
     chat_id: str | None = None
     context_id: str | None = None
+    followups: bool = True
 
     async def _recent(self, conn):
         if not self.browser_scope:
@@ -192,62 +132,75 @@ class MemoryAccess:
                                        (self.thread,))
                 if action == "resume":
                     return MemoryResult(revision=revision)
-                saver = AsyncPostgresSaver(conn)
-                store = AsyncPostgresStore(conn)
-                namespace = ("dbagent", self.thread)
                 config = {"configurable": {"thread_id": self.thread, "checkpoint_ns": ""}}
                 if head:
                     config["configurable"]["checkpoint_id"] = head
                 if action == "save":
-                    turn = Turn.model_validate(self.pending)
-                    key = str(uuid4())
-                    # LangMem writes a host-assigned turn ID. The model has no mutation interface.
-                    writer = create_manage_memory_tool(namespace=namespace, schema=Turn, store=store,
-                                                       actions_permitted=("update",))
-                    await writer.ainvoke({"action": "update", "id": key, "content": turn})
-                    checkpoint = empty_checkpoint()
-                    checkpoint.update(v=4, channel_values={"turn": key, "revision": revision+1},
-                                      channel_versions={"turn": revision+1, "revision": revision+1})
-                    # Greetings belong to the transcript, but never replace SQL follow-up context.
-                    if turn.status == "greeting":
-                        checkpoint["channel_values"]["context"] = self.context_id
-                        checkpoint["channel_versions"]["context"] = revision+1
-                    await saver.aput(config, checkpoint, {"source": "update", "step": revision+1}, {})
-                    title = " ".join(turn.question.split())[:96] or "Historian query"
-                    await conn.execute("""UPDATE db_agent_sessions SET head=%s, revision=revision+1,
-                                          title=coalesce(title, %s), last_message_at=now()
-                                          WHERE thread_id=%s""",
-                                       (checkpoint["id"], title if self.browser_scope else None, self.thread))
-                    return MemoryResult(revision=revision+1)
-                # Load just the last committed turn for reasoning. History follows parent links.
-                turns = []
-                for index in range(min(revision, 100 if action == "history" else 1)):
-                    item = await saver.aget_tuple(config)
-                    if item is None:
-                        raise MemoryErrorCode("memory_corrupt")
-                    values = item.checkpoint["channel_values"]
-                    if (set(values) not in ({"turn", "revision"}, {"turn", "revision", "context"})
-                            or type(values["revision"]) is not int
-                            or values["revision"] != revision-index or type(values["turn"]) is not str):
-                        raise MemoryErrorCode("memory_corrupt")
-                    turn = await _read_turn(store, namespace, values["turn"])
-                    if ("context" in values) != (turn.status == "greeting"):
-                        raise MemoryErrorCode("memory_corrupt")
-                    if action == "load":
-                        self.context_id = values.get("context", values["turn"])
-                        if self.context_id is None:
-                            break
-                        if turn.status == "greeting":
-                            turn = await _read_turn(store, namespace, self.context_id)
-                            if turn.status == "greeting":
-                                raise MemoryErrorCode("memory_corrupt")
-                    turns.append(turn)
-                    config = item.parent_config
-                    if revision-index > 1 and not config:
-                        raise MemoryErrorCode("memory_corrupt")
+                    return await self._save(conn, config, revision)
                 if action == "load":
                     self.revision = revision
-                return MemoryResult(revision=revision, turns=tuple(reversed(turns)), idle_remaining=remaining)
+                    if not self.followups:
+                        return MemoryResult(revision=revision, idle_remaining=remaining)
+                turns = await self._turns(conn, config, revision, history=action == "history")
+                return MemoryResult(revision=revision, turns=turns, idle_remaining=remaining)
+
+    async def _save(self, conn, config, revision: int) -> MemoryResult:
+        """Write the turn, checkpoint and session head in the same transaction."""
+        saver = AsyncPostgresSaver(conn)
+        store = AsyncPostgresStore(conn)
+        namespace = ("dbagent", self.thread)
+        turn = Turn.model_validate(self.pending)
+        key = str(uuid4())
+        # LangMem writes a host-assigned turn ID. The model has no mutation interface.
+        writer = create_manage_memory_tool(namespace=namespace, schema=Turn, store=store,
+                                           actions_permitted=("update",))
+        await writer.ainvoke({"action": "update", "id": key, "content": turn})
+        checkpoint = empty_checkpoint()
+        checkpoint.update(v=4, channel_values={"turn": key, "revision": revision+1},
+                          channel_versions={"turn": revision+1, "revision": revision+1})
+        # Greetings belong to the transcript, but never replace SQL follow-up context.
+        if turn.status == "greeting":
+            checkpoint["channel_values"]["context"] = self.context_id
+            checkpoint["channel_versions"]["context"] = revision+1
+        await saver.aput(config, checkpoint, {"source": "update", "step": revision+1}, {})
+        title = " ".join(turn.question.split())[:96] or "Historian query"
+        await conn.execute("""UPDATE db_agent_sessions SET head=%s, revision=revision+1,
+                              title=coalesce(title, %s), last_message_at=now()
+                              WHERE thread_id=%s""",
+                           (checkpoint["id"], title if self.browser_scope else None, self.thread))
+        return MemoryResult(revision=revision+1)
+
+    async def _turns(self, conn, config, revision: int, *, history: bool) -> tuple[Turn, ...]:
+        saver = AsyncPostgresSaver(conn)
+        store = AsyncPostgresStore(conn)
+        namespace = ("dbagent", self.thread)
+        # Load just the last committed turn for reasoning. History follows parent links.
+        turns = []
+        for index in range(min(revision, 100 if history else 1)):
+            item = await saver.aget_tuple(config)
+            if item is None:
+                raise MemoryErrorCode("memory_corrupt")
+            values = item.checkpoint["channel_values"]
+            if (set(values) not in ({"turn", "revision"}, {"turn", "revision", "context"})
+                    or type(values["revision"]) is not int
+                    or values["revision"] != revision-index or type(values["turn"]) is not str):
+                raise MemoryErrorCode("memory_corrupt")
+            turn = await _read_turn(store, namespace, values["turn"])
+            if ("context" in values) != (turn.status == "greeting"):
+                raise MemoryErrorCode("memory_corrupt")
+            if not history:
+                self.context_id = values.get("context", values["turn"])
+                if self.context_id is None:
+                    break
+                if turn.status == "greeting":
+                    turn = await _read_turn(store, namespace, self.context_id)
+                    if turn.status == "greeting":
+                        raise MemoryErrorCode("memory_corrupt")
+            turns.append(turn)
+            config = item.parent_config
+            if revision-index > 1 and not config:
+                raise MemoryErrorCode("memory_corrupt")
+        return tuple(reversed(turns))
 
 
 async def _read_turn(store, namespace, key):
@@ -258,12 +211,24 @@ async def _read_turn(store, namespace, key):
 
 
 class PostgresMemory:
-    def __init__(self, settings: Settings, credentials: Secrets):
+    def __init__(self, settings: Settings, credentials: Secrets, *, historian_identity: tuple | None = None):
         self.settings = Settings.model_validate(settings)
+        if not self.settings.active.memory:
+            raise MemoryErrorCode("disabled")
         self.credentials = credentials
+        self._historian_identity = historian_identity
 
-    def database(self):
-        return open_databases(self.settings.databases, self.credentials)
+    @asynccontextmanager
+    async def database(self):
+        config = self.settings.databases
+        if self._historian_identity is None:
+            # Standalone setup can run without the agent bootstrap.
+            async with open_databases(config, self.credentials) as db:
+                self._historian_identity = db.historian_identity
+                yield db
+            return
+        async with open_memory(config, self.credentials, self._historian_identity) as db:
+            yield db
 
     def bind(self, key: SessionKey, fixture: bool) -> MemoryAccess:
         key = SessionKey.model_validate(key)
@@ -277,4 +242,5 @@ class PostgresMemory:
         thread = sha256(repr(scope).encode()).hexdigest()
         limits = self.settings.agent
         return MemoryAccess(self.database, thread, limits.session_idle_minutes, limits.history_retention_days,
-                            browser_scope=profile, chat_id=key.token if profile else None)
+                            browser_scope=profile, chat_id=key.token if profile else None,
+                            followups=self.settings.active.followups)

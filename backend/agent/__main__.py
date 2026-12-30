@@ -14,7 +14,6 @@ from backend.agent import PageRequest, SessionKey, local_agent
 from backend.database.connection import open_databases
 from backend.settings import load_secrets, load_settings
 from backend.tools import ToolError
-from backend.tools.memory import setup_memory
 
 
 def _save(path: Path, content: bytes):
@@ -32,12 +31,24 @@ def _read_key(path: Path) -> SessionKey:
 
 
 async def run(args):
+    settings = load_settings()
+    features = settings.active
+    if not features.memory and (args.setup_memory or args.session_file):
+        print("Session memory is disabled.", file=sys.stderr)
+        return 1
+    if args.csv and not features.csv_export:
+        print("CSV export is disabled.", file=sys.stderr)
+        return 1
+    if not features.result_cache and (args.page != 1 or args.filter or args.sort or args.descending):
+        print("Paging, filtering and sorting require the result cache.", file=sys.stderr)
+        return 1
     if args.setup_memory:
-        async with open_databases(load_settings().databases, load_secrets()) as db:
+        from backend.tools.memory import setup_memory
+        async with open_databases(settings.databases, load_secrets()) as db:
             await setup_memory(db)
             print("Memory schema ready.")
         return 0
-    agent = await local_agent(fixture=args.fixture, summarize=not args.no_summary)
+    agent = await local_agent(fixture=args.fixture, summarize=not args.no_summary, settings=settings)
     key = None
     if args.session_file:
         if args.new_session:
@@ -67,7 +78,7 @@ async def run(args):
     answer = await agent.ask(args.question, session=key,
                              progress=lambda stage: print(stage, file=sys.stderr, flush=True))
     output = answer.public()
-    if answer.preview:
+    if answer.preview and answer.preview.result_id:
         key = answer.preview.result_id
         filters = {}
         for item in args.filter:
@@ -80,10 +91,10 @@ async def run(args):
         output.update(page.model_dump(mode="json"))
         # No token for a cache that disappears as soon as this one-shot command exits.
         output.pop("result_id")
-        output.pop("expires_in_seconds")
         if args.csv:
             _save(args.csv, agent.results.download(key, owner=answer.owner))
             output["saved_csv"] = str(args.csv)
+    output.pop("expires_in_seconds", None)
     print(json.dumps(output, indent=2, allow_nan=False, ensure_ascii=False))
     return int(answer.status in {"failed", "rejected"})
 

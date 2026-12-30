@@ -1,0 +1,262 @@
+{
+  "mode": "scripted_asgi_disposable_pg17",
+  "reference_ist": "2026-12-28T17:00:00+05:30",
+  "real_provider_calls": 0,
+  "scripted_calls": 76,
+  "sql_reads": 27,
+  "cleanup": true,
+  "correct": 25,
+  "total": 25,
+  "verify_median_ms": 0.125,
+  "cases": [
+    {
+      "id": "A01",
+      "elapsed_ms": 221.124,
+      "verify_ms": 0.049,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A02",
+      "elapsed_ms": 213.359,
+      "verify_ms": 0.083,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A03",
+      "elapsed_ms": 225.296,
+      "verify_ms": 0.047,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A04",
+      "elapsed_ms": 221.375,
+      "verify_ms": 0.115,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A05",
+      "elapsed_ms": 215.591,
+      "verify_ms": 0.135,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A06",
+      "elapsed_ms": 226.449,
+      "verify_ms": 0.055,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A07",
+      "elapsed_ms": 223.387,
+      "verify_ms": 0.11,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A08",
+      "elapsed_ms": 214.695,
+      "verify_ms": 4.241,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A09",
+      "elapsed_ms": 219.093,
+      "verify_ms": 2.418,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A10",
+      "elapsed_ms": 224.208,
+      "verify_ms": 0.199,
+      "failed": [],
+      "actions": [
+        {
+          "stage": "sql",
+          "action": "repair_sql",
+          "reason": "plan_mismatch"
+        }
+      ],
+      "scripted_calls": 4,
+      "sql_reads": 1
+    },
+    {
+      "id": "A11",
+      "elapsed_ms": 217.045,
+      "verify_ms": 0.178,
+      "failed": [],
+      "actions": [
+        {
+          "stage": "summary",
+          "action": "fallback",
+          "reason": "invalid_selection"
+        }
+      ],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A12",
+      "elapsed_ms": 214.563,
+      "verify_ms": 0.125,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A13",
+      "elapsed_ms": 221.417,
+      "verify_ms": 0.066,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A14",
+      "elapsed_ms": 221.232,
+      "verify_ms": 0.093,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A15",
+      "elapsed_ms": 220.851,
+      "verify_ms": 0.101,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A16",
+      "elapsed_ms": 217.027,
+      "verify_ms": 0.07,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A17",
+      "elapsed_ms": 217.525,
+      "verify_ms": 0.057,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A18",
+      "elapsed_ms": 222.002,
+      "verify_ms": 0.304,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 2
+    },
+    {
+      "id": "A19",
+      "elapsed_ms": 217.945,
+      "verify_ms": 1.6,
+      "failed": [],
+      "actions": [
+        {
+          "stage": "plan",
+          "action": "replan",
+          "reason": "transitions_scope_mismatch"
+        }
+      ],
+      "scripted_calls": 4,
+      "sql_reads": 2
+    },
+    {
+      "id": "A20",
+      "elapsed_ms": 222.329,
+      "verify_ms": 0.457,
+      "failed": [],
+      "actions": [
+        {
+          "stage": "plan",
+          "action": "replan",
+          "reason": "setpoint_scope_mismatch"
+        }
+      ],
+      "scripted_calls": 4,
+      "sql_reads": 1
+    },
+    {
+      "id": "A21",
+      "elapsed_ms": 221.379,
+      "verify_ms": 0.073,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 2,
+      "sql_reads": 1
+    },
+    {
+      "id": "A22",
+      "elapsed_ms": 222.472,
+      "verify_ms": 0.198,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A23",
+      "elapsed_ms": 225.109,
+      "verify_ms": 0.148,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A24",
+      "elapsed_ms": 222.892,
+      "verify_ms": 0.191,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 3,
+      "sql_reads": 1
+    },
+    {
+      "id": "A25",
+      "elapsed_ms": 219.858,
+      "verify_ms": 0.21,
+      "failed": [],
+      "actions": [],
+      "scripted_calls": 2,
+      "sql_reads": 1
+    }
+  ]
+}

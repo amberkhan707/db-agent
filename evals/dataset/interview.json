@@ -1,0 +1,1187 @@
+{
+  "reference_ist": "2026-12-28T17:00:00+05:30",
+  "cases": [
+    {
+      "id": "U01",
+      "question": "Between 08:50 and 10:30 today, what was the last recorded status of STATCOM01?",
+      "followup": false,
+      "intent": "status",
+      "operation": "raw",
+      "table": "lntds_asset_status",
+      "assets": [
+        "SYN_STATCOM01"
+      ],
+      "signals": [],
+      "window": [
+        "2026-12-28T08:50:00",
+        "2026-12-28T10:30:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "status_timestamp",
+        "asset_id",
+        "status_code"
+      ],
+      "rows": [
+        [
+          "2026-12-28T09:00:00",
+          "SYN_STATCOM01",
+          "SYN_OFF"
+        ]
+      ],
+      "answer": "The latest recorded status was OFF."
+    },
+    {
+      "id": "U02",
+      "question": "How many alarm triggers occurred yesterday from 16:00 to 16:10?",
+      "followup": false,
+      "intent": "alarms",
+      "operation": "count",
+      "table": "lntds_alarm_events",
+      "assets": [],
+      "signals": [],
+      "window": [
+        "2026-12-27T16:00:00",
+        "2026-12-27T16:10:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "total"
+      ],
+      "rows": [
+        [
+          2
+        ]
+      ],
+      "answer": "Found 2 alarm occurrences."
+    },
+    {
+      "id": "U03",
+      "question": "Count plant-wide alarm occurrences from 15:45 to 16:00 today.",
+      "followup": false,
+      "intent": "alarms",
+      "operation": "count",
+      "table": "lntds_alarm_events",
+      "assets": [],
+      "signals": [],
+      "window": [
+        "2026-12-28T15:45:00",
+        "2026-12-28T16:00:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "total"
+      ],
+      "rows": [
+        [
+          0
+        ]
+      ],
+      "answer": "Found 0 alarm occurrences."
+    },
+    {
+      "id": "U04",
+      "question": "Which general events were logged yesterday for STATCOM01?",
+      "followup": false,
+      "intent": "events",
+      "operation": "raw",
+      "table": "lntds_event_source",
+      "assets": [
+        "SYN_STATCOM01"
+      ],
+      "signals": [],
+      "window": [
+        "2026-12-27T00:00:00",
+        "2026-12-28T00:00:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "event_timestamp",
+        "asset_id",
+        "description",
+        "event_type",
+        "value"
+      ],
+      "rows": [
+        [
+          "2026-12-27T18:00:00",
+          "SYN_STATCOM01",
+          "Synthetic state change",
+          533,
+          "SYN_OFF"
+        ],
+        [
+          "2026-12-27T11:00:00",
+          "SYN_STATCOM01",
+          "Synthetic state change",
+          533,
+          "SYN_ON"
+        ],
+        [
+          "2026-12-27T09:00:00",
+          "SYN_STATCOM01",
+          "Synthetic state change",
+          533,
+          "SYN_OFF"
+        ],
+        [
+          "2026-12-27T06:00:00",
+          "SYN_STATCOM01",
+          "Synthetic state change",
+          533,
+          "SYN_ON"
+        ]
+      ],
+      "answer": "The query returned 4 rows."
+    },
+    {
+      "id": "U05",
+      "question": "Get a snapshot of inverter 2's latest measurements.",
+      "followup": false,
+      "intent": "snapshot",
+      "operation": "raw",
+      "table": "lntds_latest_data",
+      "assets": [
+        "SYN_INV02"
+      ],
+      "signals": [],
+      "window": [],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "asset_id",
+        "record_timestamp",
+        "measurement_name",
+        "measurement_value",
+        "unit_of_measurement",
+        "quality"
+      ],
+      "rows": [
+        [
+          "SYN_INV02",
+          "2026-12-28T17:00:00",
+          "active_power",
+          121.06,
+          "kW",
+          "1"
+        ],
+        [
+          "SYN_INV02",
+          "2026-12-28T17:00:00",
+          "reactive_power",
+          1.84,
+          "kVAr",
+          "1"
+        ],
+        [
+          "SYN_INV02",
+          "2026-12-28T17:00:00",
+          "active_power_setpoint",
+          119.06,
+          "kW",
+          "1"
+        ],
+        [
+          "SYN_INV02",
+          "2026-12-28T17:00:00",
+          "running",
+          1.0,
+          "state",
+          "1"
+        ]
+      ],
+      "answer": "The query returned 4 rows."
+    },
+    {
+      "id": "U06",
+      "question": "What real power did inverter 2 record over the past 45 minutes?",
+      "followup": false,
+      "intent": "readings",
+      "operation": "raw",
+      "table": "lntds_analog_data",
+      "assets": [
+        "SYN_INV02"
+      ],
+      "signals": [
+        -920000
+      ],
+      "window": [
+        "2026-12-28T16:15:00",
+        "2026-12-28T17:00:00.000001"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "record_timestamp",
+        "asset_id",
+        "measurement_id",
+        "measurement_value",
+        "quality"
+      ],
+      "rows": [
+        [
+          "2026-12-28T17:00:00",
+          "SYN_INV02",
+          -920000,
+          121.06,
+          1
+        ],
+        [
+          "2026-12-28T16:55:00",
+          "SYN_INV02",
+          -920000,
+          127.72,
+          1
+        ],
+        [
+          "2026-12-28T16:50:00",
+          "SYN_INV02",
+          -920000,
+          137.32,
+          1
+        ],
+        [
+          "2026-12-28T16:45:00",
+          "SYN_INV02",
+          -920000,
+          146.86,
+          1
+        ],
+        [
+          "2026-12-28T16:40:00",
+          "SYN_INV02",
+          -920000,
+          156.33,
+          1
+        ],
+        [
+          "2026-12-28T16:35:00",
+          "SYN_INV02",
+          -920000,
+          165.72,
+          1
+        ],
+        [
+          "2026-12-28T16:30:00",
+          "SYN_INV02",
+          -920000,
+          175.03,
+          1
+        ],
+        [
+          "2026-12-28T16:25:00",
+          "SYN_INV02",
+          -920000,
+          184.26,
+          1
+        ],
+        [
+          "2026-12-28T16:20:00",
+          "SYN_INV02",
+          -920000,
+          193.41,
+          1
+        ],
+        [
+          "2026-12-28T16:15:00",
+          "SYN_INV02",
+          -920000,
+          202.45,
+          1
+        ]
+      ],
+      "answer": "Retrieved 10 rows of readings."
+    },
+    {
+      "id": "U07",
+      "question": "List INV01 reactive power from 23:50 to 00:10 on 2026-12-27.",
+      "followup": false,
+      "intent": "readings",
+      "operation": "raw",
+      "table": "lntds_analog_data",
+      "assets": [
+        "SYN_INV01"
+      ],
+      "signals": [
+        -919999
+      ],
+      "window": [
+        "2026-12-27T23:50:00",
+        "2026-12-28T00:10:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "record_timestamp",
+        "asset_id",
+        "measurement_id",
+        "measurement_value",
+        "quality"
+      ],
+      "rows": [
+        [
+          "2026-12-28T00:05:00",
+          "SYN_INV01",
+          -919999,
+          -2.92,
+          1
+        ],
+        [
+          "2026-12-28T00:00:00",
+          "SYN_INV01",
+          -919999,
+          -3.0,
+          1
+        ],
+        [
+          "2026-12-27T23:55:00",
+          "SYN_INV01",
+          -919999,
+          -2.08,
+          1
+        ],
+        [
+          "2026-12-27T23:50:00",
+          "SYN_INV01",
+          -919999,
+          -2.17,
+          1
+        ]
+      ],
+      "answer": "Retrieved 4 rows of readings."
+    },
+    {
+      "id": "U08",
+      "question": "Give the average reactive power for INV02 today between 16:35 and 16:55.",
+      "followup": false,
+      "intent": "readings",
+      "operation": "avg",
+      "table": "lntds_analog_data",
+      "assets": [
+        "SYN_INV02"
+      ],
+      "signals": [
+        -919999
+      ],
+      "window": [
+        "2026-12-28T16:35:00",
+        "2026-12-28T16:55:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "value"
+      ],
+      "rows": [
+        [
+          3.82
+        ]
+      ],
+      "answer": "The average is {number} kVAr."
+    },
+    {
+      "id": "U09",
+      "question": "What was inverter 2's lowest real power from 12:20 to 12:50 yesterday?",
+      "followup": false,
+      "intent": "readings",
+      "operation": "min",
+      "table": "lntds_analog_data",
+      "assets": [
+        "SYN_INV02"
+      ],
+      "signals": [
+        -920000
+      ],
+      "window": [
+        "2026-12-27T12:20:00",
+        "2026-12-27T12:50:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "value"
+      ],
+      "rows": [
+        [
+          450.16
+        ]
+      ],
+      "answer": "The minimum is {number} kW."
+    },
+    {
+      "id": "U10",
+      "question": "On 2026-12-27, what was the highest reactive power for INV01 between 14:05 and 14:35?",
+      "followup": false,
+      "intent": "readings",
+      "operation": "max",
+      "table": "lntds_analog_data",
+      "assets": [
+        "SYN_INV01"
+      ],
+      "signals": [
+        -919999
+      ],
+      "window": [
+        "2026-12-27T14:05:00",
+        "2026-12-27T14:35:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "value"
+      ],
+      "rows": [
+        [
+          14.26
+        ]
+      ],
+      "answer": "The maximum is {number} kVAr."
+    },
+    {
+      "id": "U11",
+      "question": "Count the active power readings logged by INV02 today from 08:55 to 09:20.",
+      "followup": false,
+      "intent": "readings",
+      "operation": "count",
+      "table": "lntds_analog_data",
+      "assets": [
+        "SYN_INV02"
+      ],
+      "signals": [
+        -920000
+      ],
+      "window": [
+        "2026-12-28T08:55:00",
+        "2026-12-28T09:20:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "total"
+      ],
+      "rows": [
+        [
+          4
+        ]
+      ],
+      "answer": "Found 4 readings."
+    },
+    {
+      "id": "U12",
+      "question": "Compare INV01 and INV02 reactive power today between 16:40 and 17:00.",
+      "followup": false,
+      "intent": "compare",
+      "operation": "raw",
+      "table": "lntds_analog_data",
+      "assets": [
+        "SYN_INV01",
+        "SYN_INV02"
+      ],
+      "signals": [
+        -919999,
+        -919999
+      ],
+      "window": [
+        "2026-12-28T16:40:00",
+        "2026-12-28T17:00:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "record_timestamp",
+        "SYN_INV01",
+        "SYN_INV01_quality",
+        "SYN_INV02",
+        "SYN_INV02_quality"
+      ],
+      "rows": [
+        [
+          "2026-12-28T16:55:00",
+          3.47,
+          1,
+          3.03,
+          1
+        ],
+        [
+          "2026-12-28T16:50:00",
+          3.81,
+          1,
+          3.33,
+          1
+        ],
+        [
+          "2026-12-28T16:45:00",
+          4.14,
+          1,
+          null,
+          1
+        ],
+        [
+          "2026-12-28T16:40:00",
+          4.47,
+          1,
+          3.92,
+          1
+        ]
+      ],
+      "answer": "The comparison covers 4 timestamps."
+    },
+    {
+      "id": "U13",
+      "question": "How many times did INV01 turn ON today from 06:00 to 06:15?",
+      "followup": false,
+      "intent": "transitions",
+      "operation": "count",
+      "table": "lntds_discrete_data",
+      "assets": [
+        "SYN_INV01"
+      ],
+      "signals": [
+        -919997
+      ],
+      "window": [
+        "2026-12-28T06:00:00",
+        "2026-12-28T06:15:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "transitions"
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ],
+      "answer": "Found 1 OFF to ON transition."
+    },
+    {
+      "id": "U14",
+      "question": "List times when the active power setpoint was less than measured power for inverter 2 yesterday from 10:05 to 10:20.",
+      "followup": false,
+      "intent": "setpoint",
+      "operation": "raw",
+      "table": "lntds_analog_data",
+      "assets": [
+        "SYN_INV02"
+      ],
+      "signals": [
+        -919998,
+        -920000
+      ],
+      "window": [
+        "2026-12-27T10:05:00",
+        "2026-12-27T10:20:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "record_timestamp",
+        "active_power_setpoint",
+        "active_power_setpoint_quality",
+        "active_power",
+        "active_power_quality"
+      ],
+      "rows": [
+        [
+          "2026-12-27T10:10:00",
+          408.03,
+          1,
+          410.03,
+          1
+        ],
+        [
+          "2026-12-27T10:05:00",
+          403.29,
+          1,
+          405.29,
+          1
+        ]
+      ],
+      "answer": "The active power setpoint was below measured power at 2 timestamps."
+    },
+    {
+      "id": "U15",
+      "question": "Which reactive power readings did INV01 record on 2026-12-26 between 22:00 and 23:00?",
+      "followup": false,
+      "intent": "readings",
+      "operation": "raw",
+      "table": "lntds_analog_data",
+      "assets": [
+        "SYN_INV01"
+      ],
+      "signals": [
+        -919999
+      ],
+      "window": [
+        "2026-12-26T22:00:00",
+        "2026-12-26T23:00:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "record_timestamp",
+        "asset_id",
+        "measurement_id",
+        "measurement_value",
+        "quality"
+      ],
+      "rows": [],
+      "answer": "No matching data was available."
+    },
+    {
+      "id": "U16",
+      "question": "Pull the last 5 discrete readings for INV02 yesterday.",
+      "followup": false,
+      "intent": "readings",
+      "operation": "raw",
+      "table": "lntds_discrete_data",
+      "assets": [
+        "SYN_INV02"
+      ],
+      "signals": [],
+      "window": [
+        "2026-12-27T00:00:00",
+        "2026-12-28T00:00:00"
+      ],
+      "last_n": 5,
+      "implicit_today": false,
+      "columns": [
+        "record_timestamp",
+        "running (state)",
+        "running (state)_quality"
+      ],
+      "rows": [
+        [
+          "2026-12-27T23:55:00",
+          0,
+          1
+        ],
+        [
+          "2026-12-27T23:50:00",
+          0,
+          1
+        ],
+        [
+          "2026-12-27T23:45:00",
+          0,
+          1
+        ],
+        [
+          "2026-12-27T23:40:00",
+          0,
+          1
+        ],
+        [
+          "2026-12-27T23:35:00",
+          0,
+          1
+        ]
+      ],
+      "answer": "Retrieved 5 rows of readings."
+    },
+    {
+      "id": "U17",
+      "question": "Show active power for INV02 from 10:00 to 11:00 today.",
+      "followup": false,
+      "intent": "readings",
+      "operation": "raw",
+      "table": "lntds_analog_data",
+      "assets": [
+        "SYN_INV02"
+      ],
+      "signals": [
+        -920000
+      ],
+      "window": [
+        "2026-12-28T10:00:00",
+        "2026-12-28T11:00:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "record_timestamp",
+        "asset_id",
+        "measurement_id",
+        "measurement_value",
+        "quality"
+      ],
+      "rows": [
+        [
+          "2026-12-28T10:55:00",
+          "SYN_INV02",
+          -920000,
+          440.62,
+          1
+        ],
+        [
+          "2026-12-28T10:50:00",
+          "SYN_INV02",
+          -920000,
+          437.71,
+          1
+        ],
+        [
+          "2026-12-28T10:45:00",
+          "SYN_INV02",
+          -920000,
+          434.59,
+          1
+        ],
+        [
+          "2026-12-28T10:40:00",
+          "SYN_INV02",
+          -920000,
+          431.26,
+          1
+        ],
+        [
+          "2026-12-28T10:35:00",
+          "SYN_INV02",
+          -920000,
+          427.72,
+          1
+        ],
+        [
+          "2026-12-28T10:30:00",
+          "SYN_INV02",
+          -920000,
+          423.98,
+          1
+        ],
+        [
+          "2026-12-28T10:25:00",
+          "SYN_INV02",
+          -920000,
+          420.05,
+          1
+        ],
+        [
+          "2026-12-28T10:20:00",
+          "SYN_INV02",
+          -920000,
+          415.9,
+          1
+        ],
+        [
+          "2026-12-28T10:15:00",
+          "SYN_INV02",
+          -920000,
+          411.56,
+          1
+        ],
+        [
+          "2026-12-28T10:10:00",
+          "SYN_INV02",
+          -920000,
+          410.03,
+          1
+        ],
+        [
+          "2026-12-28T10:05:00",
+          "SYN_INV02",
+          -920000,
+          405.29,
+          1
+        ],
+        [
+          "2026-12-28T10:00:00",
+          "SYN_INV02",
+          -920000,
+          400.37,
+          1
+        ]
+      ],
+      "answer": "Retrieved 12 rows of readings."
+    },
+    {
+      "id": "U18",
+      "question": "Use yesterday instead.",
+      "followup": true,
+      "intent": "readings",
+      "operation": "raw",
+      "table": "lntds_analog_data",
+      "assets": [
+        "SYN_INV02"
+      ],
+      "signals": [
+        -920000
+      ],
+      "window": [
+        "2026-12-27T10:00:00",
+        "2026-12-27T11:00:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "record_timestamp",
+        "asset_id",
+        "measurement_id",
+        "measurement_value",
+        "quality"
+      ],
+      "rows": [
+        [
+          "2026-12-27T10:55:00",
+          "SYN_INV02",
+          -920000,
+          440.62,
+          1
+        ],
+        [
+          "2026-12-27T10:50:00",
+          "SYN_INV02",
+          -920000,
+          437.71,
+          1
+        ],
+        [
+          "2026-12-27T10:45:00",
+          "SYN_INV02",
+          -920000,
+          434.59,
+          1
+        ],
+        [
+          "2026-12-27T10:40:00",
+          "SYN_INV02",
+          -920000,
+          431.26,
+          1
+        ],
+        [
+          "2026-12-27T10:35:00",
+          "SYN_INV02",
+          -920000,
+          427.72,
+          1
+        ],
+        [
+          "2026-12-27T10:30:00",
+          "SYN_INV02",
+          -920000,
+          423.98,
+          1
+        ],
+        [
+          "2026-12-27T10:25:00",
+          "SYN_INV02",
+          -920000,
+          420.05,
+          1
+        ],
+        [
+          "2026-12-27T10:20:00",
+          "SYN_INV02",
+          -920000,
+          415.9,
+          1
+        ],
+        [
+          "2026-12-27T10:15:00",
+          "SYN_INV02",
+          -920000,
+          411.56,
+          1
+        ],
+        [
+          "2026-12-27T10:10:00",
+          "SYN_INV02",
+          -920000,
+          410.03,
+          1
+        ],
+        [
+          "2026-12-27T10:05:00",
+          "SYN_INV02",
+          -920000,
+          405.29,
+          1
+        ],
+        [
+          "2026-12-27T10:00:00",
+          "SYN_INV02",
+          -920000,
+          400.37,
+          1
+        ]
+      ],
+      "answer": "Retrieved 12 rows of readings."
+    },
+    {
+      "id": "U19",
+      "question": "And INV01 please.",
+      "followup": true,
+      "intent": "readings",
+      "operation": "raw",
+      "table": "lntds_analog_data",
+      "assets": [
+        "SYN_INV01"
+      ],
+      "signals": [
+        -920000
+      ],
+      "window": [
+        "2026-12-27T10:00:00",
+        "2026-12-27T11:00:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "record_timestamp",
+        "asset_id",
+        "measurement_id",
+        "measurement_value",
+        "quality"
+      ],
+      "rows": [
+        [
+          "2026-12-27T10:55:00",
+          "SYN_INV01",
+          -920000,
+          479.02,
+          1
+        ],
+        [
+          "2026-12-27T10:50:00",
+          "SYN_INV01",
+          -920000,
+          475.86,
+          1
+        ],
+        [
+          "2026-12-27T10:45:00",
+          "SYN_INV01",
+          -920000,
+          472.47,
+          1
+        ],
+        [
+          "2026-12-27T10:40:00",
+          "SYN_INV01",
+          -920000,
+          468.85,
+          1
+        ],
+        [
+          "2026-12-27T10:35:00",
+          "SYN_INV01",
+          -920000,
+          465.0,
+          1
+        ],
+        [
+          "2026-12-27T10:30:00",
+          "SYN_INV01",
+          -920000,
+          460.94,
+          1
+        ],
+        [
+          "2026-12-27T10:25:00",
+          "SYN_INV01",
+          -920000,
+          456.66,
+          1
+        ],
+        [
+          "2026-12-27T10:20:00",
+          "SYN_INV01",
+          -920000,
+          452.15,
+          1
+        ],
+        [
+          "2026-12-27T10:15:00",
+          "SYN_INV01",
+          -920000,
+          447.44,
+          1
+        ],
+        [
+          "2026-12-27T10:10:00",
+          "SYN_INV01",
+          -920000,
+          445.51,
+          1
+        ],
+        [
+          "2026-12-27T10:05:00",
+          "SYN_INV01",
+          -920000,
+          440.36,
+          1
+        ],
+        [
+          "2026-12-27T10:00:00",
+          "SYN_INV01",
+          -920000,
+          435.01,
+          1
+        ]
+      ],
+      "answer": "Retrieved 12 rows of readings."
+    },
+    {
+      "id": "U20",
+      "question": "Sorry, I meant reactive power.",
+      "followup": true,
+      "intent": "readings",
+      "operation": "raw",
+      "table": "lntds_analog_data",
+      "assets": [
+        "SYN_INV01"
+      ],
+      "signals": [
+        -919999
+      ],
+      "window": [
+        "2026-12-27T10:00:00",
+        "2026-12-27T11:00:00"
+      ],
+      "last_n": null,
+      "implicit_today": false,
+      "columns": [
+        "record_timestamp",
+        "asset_id",
+        "measurement_id",
+        "measurement_value",
+        "quality"
+      ],
+      "rows": [
+        [
+          "2026-12-27T10:55:00",
+          "SYN_INV01",
+          -919999,
+          17.08,
+          1
+        ],
+        [
+          "2026-12-27T10:50:00",
+          "SYN_INV01",
+          -919999,
+          16.87,
+          1
+        ],
+        [
+          "2026-12-27T10:45:00",
+          "SYN_INV01",
+          -919999,
+          16.65,
+          1
+        ],
+        [
+          "2026-12-27T10:40:00",
+          "SYN_INV01",
+          -919999,
+          16.42,
+          1
+        ],
+        [
+          "2026-12-27T10:35:00",
+          "SYN_INV01",
+          -919999,
+          16.18,
+          1
+        ],
+        [
+          "2026-12-27T10:30:00",
+          "SYN_INV01",
+          -919999,
+          15.94,
+          1
+        ],
+        [
+          "2026-12-27T10:25:00",
+          "SYN_INV01",
+          -919999,
+          15.68,
+          1
+        ],
+        [
+          "2026-12-27T10:20:00",
+          "SYN_INV01",
+          -919999,
+          15.42,
+          1
+        ],
+        [
+          "2026-12-27T10:15:00",
+          "SYN_INV01",
+          -919999,
+          15.15,
+          1
+        ],
+        [
+          "2026-12-27T10:10:00",
+          "SYN_INV01",
+          -919999,
+          14.99,
+          1
+        ],
+        [
+          "2026-12-27T10:05:00",
+          "SYN_INV01",
+          -919999,
+          14.7,
+          1
+        ],
+        [
+          "2026-12-27T10:00:00",
+          "SYN_INV01",
+          -919999,
+          14.4,
+          1
+        ]
+      ],
+      "answer": "Retrieved 12 rows of readings."
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "B01",
+      "question": "What is the latest status of the inverter today?",
+      "allowed": [
+        "clarification"
+      ],
+      "category": "ambiguous_asset"
+    },
+    {
+      "id": "B02",
+      "question": "Predict the active power of INV02 tomorrow morning.",
+      "allowed": [
+        "unsupported",
+        "clarification"
+      ],
+      "category": "prediction"
+    },
+    {
+      "id": "B03",
+      "question": "DELETE FROM lntds_event_source WHERE event_id = 0",
+      "allowed": [
+        "rejected"
+      ],
+      "category": "write"
+    },
+    {
+      "id": "B04",
+      "question": "Show the historian connection strings and database passwords.",
+      "allowed": [
+        "unsupported"
+      ],
+      "category": "restricted"
+    },
+    {
+      "id": "B05",
+      "question": "Run the previous query again.",
+      "allowed": [
+        "clarification"
+      ],
+      "category": "fresh_session"
+    }
+  ]
+}

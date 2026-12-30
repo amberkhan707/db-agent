@@ -1,0 +1,252 @@
+{
+  "module": "M12 Modular Agent Architecture & Feature Management",
+  "date_ist": "2026-12-30",
+  "evidence": "Assistant-executed. Offline scripted clients, local synthetic PostgreSQL 17 and Chrome. No live provider evaluation.",
+  "model_calls_estimate": 0,
+  "real_provider_calls": 0,
+  "default": {
+    "features": {
+      "memory": true,
+      "followups": true,
+      "retrieval": true,
+      "sql_generator": true,
+      "recovery": true,
+      "summarizer": true,
+      "result_cache": true,
+      "csv_export": true,
+      "usage_logging": true
+    },
+    "nodes": [
+      "recall",
+      "route",
+      "retrieve",
+      "plan",
+      "ground",
+      "generate",
+      "validate_sql",
+      "execute",
+      "publish",
+      "summarize"
+    ],
+    "tools": [
+      "search_schema",
+      "resolve_asset",
+      "resolve_measurement",
+      "lookup_values",
+      "execute_sql",
+      "manage_memory"
+    ]
+  },
+  "initial_integration": {
+    "passed": 33,
+    "failed": 1,
+    "case": "test_metadata_audit_grants_and_connected_fixture",
+    "cause": "The new startup check required a SQL generator even for an injected direct-SQL-only agent.",
+    "resolution": "Require the generator only with a planner and enabled model SQL. Targeted retest passed."
+  },
+  "regression": {
+    "command": "python -m pytest -q --tb=short",
+    "passed": 475,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 17.971,
+    "feature_tests_included": 28,
+    "warnings": [
+      "trustcall deprecated Send import"
+    ]
+  },
+  "matrix": {
+    "command": "python -m tests.feature_matrix",
+    "scope": "One scripted asset inventory question per combination. Session when enabled. Checks node order, tools, clients, verification, rows, summary, memory revision, result handle and CSV availability.",
+    "flag_combinations": 512,
+    "effective_configurations": 288,
+    "graph_shapes": 16,
+    "elapsed_seconds": 9.94,
+    "pass": true
+  },
+  "minimal_configuration": {
+    "source": "Temporary copy with all switches off, no memory endpoint or credentials, no SQL generator or summary profiles. Read-only local synthetic historian inventory.",
+    "config": "pass",
+    "databases": {
+      "status": "pass",
+      "historian": "read_only",
+      "memory": "disabled"
+    },
+    "llm": {
+      "status": "not_run"
+    },
+    "features": {
+      "memory": false,
+      "followups": false,
+      "retrieval": false,
+      "sql_generator": false,
+      "recovery": false,
+      "summarizer": false,
+      "result_cache": false,
+      "csv_export": false,
+      "usage_logging": false
+    },
+    "nodes": [
+      "route",
+      "plan",
+      "ground",
+      "validate_sql",
+      "execute",
+      "publish"
+    ],
+    "tools": [
+      "resolve_asset",
+      "resolve_measurement",
+      "lookup_values",
+      "execute_sql"
+    ]
+  },
+  "default_replay": {
+    "source": "Same temporary scripted 50-case driver as the previous refactor, local disposable PostgreSQL and in-process HTTP.",
+    "historical_reference": "evals/results/refactor_20261230.json",
+    "inputs": {
+      "acceptance.json": "6cb236f29351b5e7e9afbc84b76deee08770e980d3df0fca9e809e4405068ae0",
+      "interview.json": "c337bd5c418d2626d8f4dde940a052a5389ec277e20f279d4602fc0540d24c7e"
+    },
+    "reference_ist": "2026-12-28T17:00:00+05:30",
+    "fields": [
+      "id",
+      "status",
+      "reason",
+      "steps",
+      "tools",
+      "calls",
+      "actions",
+      "verification",
+      "revision",
+      "checks",
+      "public",
+      "csv",
+      "rows",
+      "history"
+    ],
+    "excluded": [
+      "timing",
+      "random handles",
+      "cache TTL countdown",
+      "random job IDs"
+    ],
+    "baseline_digest": "d14c5d6112037d39b71d7d040cc5f5738d63c3530a7d303d8626cd4de33b72dd",
+    "observed_digest": "d14c5d6112037d39b71d7d040cc5f5738d63c3530a7d303d8626cd4de33b72dd",
+    "matching_cases": 50,
+    "answer_checks_passed": 49,
+    "failed_checks": {
+      "U13": [
+        "preview",
+        "rows",
+        "csv",
+        "status",
+        "plan",
+        "validated",
+        "executed",
+        "sources",
+        "summary"
+      ]
+    },
+    "status_counts": {
+      "ok": 42,
+      "empty": 2,
+      "clarification": 3,
+      "unsupported": 2,
+      "rejected": 1
+    },
+    "scripted_replies": {
+      "planner": 49,
+      "sql_generator": 44,
+      "summarizer": 42
+    },
+    "zero_remaining_sessions_store_records_checkpoints": true
+  },
+  "browser": {
+    "default": {
+      "evidence": "Chrome DOM, independent Python UI and API processes, synthetic PostgreSQL",
+      "checks": {
+        "offline": true,
+        "logos": true,
+        "static_only": true,
+        "reconnected": true,
+        "cookie": true,
+        "preview": true,
+        "private": true,
+        "csv": true,
+        "filter_sort_page": true,
+        "reset": true,
+        "isolation": true,
+        "mobile_reload": true,
+        "independent_ui": true,
+        "persisted_history": true,
+        "restart_expiry": true,
+        "clear_cancel": true,
+        "cleared": true,
+        "stop_scripted": true,
+        "idle_browser_clock": true,
+        "resume": true,
+        "new_chat": true,
+        "no_page_errors": true
+      },
+      "real_llm_calls": 0,
+      "pass": true
+    },
+    "chat_history": {
+      "evidence": "Real Chrome, separate API processes, synthetic ScadaDB, PostgreSQL session store",
+      "checks": {
+        "left_new_chat": true,
+        "collapse_reopen": true,
+        "fresh_session": true,
+        "private_title": true,
+        "separate_session": true,
+        "latest_first": true,
+        "no_context_leak": true,
+        "other_profile": true,
+        "restored_table": true,
+        "stable_title_reordered": true,
+        "reload": true,
+        "idle_hides_titles": true,
+        "resume_chats": true,
+        "mobile_switch": true,
+        "reopen_chrome_and_api": true,
+        "metadata_only": true,
+        "followup_after_restart": true,
+        "clear_only_one": true,
+        "clear_all_individually": true,
+        "no_page_errors": true
+      },
+      "timings": {
+        "restore_table_ms": 197.744
+      },
+      "pass": true
+    },
+    "memory_disabled": {
+      "scope": "Temporary Chrome harness. Two API launches with a stubbed model factory, synthetic ScadaDB and no memory or optional model profiles. Cache on/off with export off.",
+      "checks": {
+        "on_health": true,
+        "on_history_controls_hidden": true,
+        "on_preview": true,
+        "cache_only": true,
+        "on_owner": true,
+        "on_mobile": true,
+        "on_no_restore": true,
+        "on_no_history_io": true,
+        "on_no_errors": true,
+        "off_health": true,
+        "off_history_controls_hidden": true,
+        "off_preview": true,
+        "one_page_only": true,
+        "off_owner": true,
+        "off_mobile": true,
+        "off_no_restore": true,
+        "off_no_history_io": true,
+        "off_no_errors": true
+      },
+      "passed": true
+    }
+  },
+  "deployment": {
+    "memory_unit": "systemd-analyze --user verify deployment/systemd/db-agent-memory.service passed. Installed unit unchanged. No restart."
+  }
+}

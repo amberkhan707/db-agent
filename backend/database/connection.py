@@ -1,7 +1,7 @@
 """Two independent async pools. There is deliberately no text-to-SQL entry point here."""
 from __future__ import annotations
 
-from contextlib import AsyncExitStack, asynccontextmanager
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import AsyncIterator
 
@@ -38,16 +38,8 @@ def _pool(role: DatabaseRole, config: Endpoint, secrets: Secrets) -> AsyncConnec
 
 
 @dataclass(frozen=True)
-class Connections:
-    _historian: AsyncConnectionPool
+class MemoryConnection:
     _memory: AsyncConnectionPool
-
-    @asynccontextmanager
-    async def historian(self) -> AsyncIterator[AsyncConnection]:
-        async with self._historian.connection() as conn:
-            async with conn.transaction(force_rollback=True):
-                await conn.execute("SET TRANSACTION READ ONLY")
-                yield conn
 
     @asynccontextmanager
     async def memory(self) -> AsyncIterator[AsyncConnection]:
@@ -64,6 +56,24 @@ class Connections:
                 yield conn
             finally:
                 await conn.set_autocommit(False)
+
+
+@dataclass(frozen=True)
+class Connections(MemoryConnection):
+    _historian: AsyncConnectionPool
+    historian_identity: tuple
+
+    @asynccontextmanager
+    async def historian(self) -> AsyncIterator[AsyncConnection]:
+        async with self._historian.connection() as conn:
+            async with conn.transaction(force_rollback=True):
+                await conn.execute("SET TRANSACTION READ ONLY")
+                yield conn
+
+
+async def server_identity(conn: AsyncConnection) -> tuple:
+    result = await conn.execute("SELECT current_setting('port'), pg_postmaster_start_time()")
+    return await result.fetchone()
 
 
 async def _verify(pool: AsyncConnectionPool, config: Endpoint) -> tuple:
@@ -111,16 +121,23 @@ async def inspect_historian(config: Historian, secrets: Secrets) -> AsyncIterato
 
 
 @asynccontextmanager
-async def open_databases(config: Databases, secrets: Secrets) -> AsyncIterator[Connections]:
-    """Validate both connections and close even a partially opened pair on failure."""
+async def open_memory(config: Databases, secrets: Secrets, historian_identity: tuple) -> AsyncIterator[MemoryConnection]:
+    """Check the writable server against the identity obtained during historian startup."""
     config = Databases.model_validate(config)
-    pools = Connections(_pool("historian", config.historian, secrets),
-                        _pool("memory", config.memory, secrets))
-    async with AsyncExitStack() as stack:
-        identities = []
-        for pool, endpoint in ((pools._historian, config.historian), (pools._memory, config.memory)):
-            identities.append(await stack.enter_async_context(_verified_pool(pool, endpoint)))
-        # Also catch obvious aliases for the same postmaster.
-        if identities[0] == identities[1]:
+    if config.memory is None:
+        raise DatabaseError("Missing memory database")
+    pool = _pool("memory", config.memory, secrets)
+    async with _verified_pool(pool, config.memory) as identity:
+        if identity == historian_identity:
             raise DatabaseError("Both connections appear to target the same PostgreSQL server")
-        yield pools
+        yield MemoryConnection(pool)
+
+
+@asynccontextmanager
+async def open_databases(config: Databases, secrets: Secrets) -> AsyncIterator[Connections]:
+    """Explicit setup and diagnostics can request both pools."""
+    config = Databases.model_validate(config)
+    historian = _pool("historian", config.historian, secrets)
+    async with _verified_pool(historian, config.historian) as identity:
+        async with open_memory(config, secrets, identity) as db:
+            yield Connections(db._memory, historian, identity)

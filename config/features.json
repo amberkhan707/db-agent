@@ -1,0 +1,11 @@
+{
+  "memory": true,
+  "followups": true,
+  "retrieval": true,
+  "sql_generator": true,
+  "recovery": true,
+  "summarizer": true,
+  "result_cache": true,
+  "csv_export": true,
+  "usage_logging": true
+}
