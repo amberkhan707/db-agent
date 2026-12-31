@@ -7,6 +7,7 @@ from typing import Callable
 from backend.agent.clarification import mapping_choices
 from backend.agent.plan import Clarify, Plan, Window, time_window
 from backend.agent.queries import Grounding, UnreliableResult, contract
+from backend.agent.security import restricted_text
 from backend.database.catalog import Rules
 from backend.tools import Asset, Measurement
 from backend.util.clarification import Choice
@@ -63,6 +64,9 @@ class Grounder:
                 prompt = ("Which asset should I use?" if choices else
                           "I could not identify a unique asset. What is its exact name or alias?")
                 raise Clarify(prompt, slot="asset", choices=choices, asset_index=index)
+            # The ID becomes a filter in the SQL generator's input.
+            if restricted_text(match.selected.asset_id):
+                raise UnreliableResult("incomplete_mapping")
             assets.append(match.selected)
         return tuple(assets)
 
@@ -90,6 +94,8 @@ class Grounder:
                     raise UnreliableResult("incomplete_mapping")
                 raise Clarify("Which exact measurement should I use?", slot="signal",
                               choices=mapping_choices(match))
+            if not signal.uom or restricted_text(signal.uom):
+                raise UnreliableResult("incomplete_mapping")
             signals.append(signal)
         if signals:
             self.notes.append("Signal units: " + ", ".join(dict.fromkeys(m.uom for m in signals)) + ".")

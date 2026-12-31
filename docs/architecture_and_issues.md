@@ -1,6 +1,6 @@
 # DB Agent · Architecture, problems aur root causes
 
-**31 Dec 2026 IST** · Local Ubuntu project · M01–M12 · [Question routing](agent_eval_harness/question_routing.md) · [Text recall](agent_eval_harness/text_recall.md) · [Feature 10 · Human clarification](agent_eval_harness/clarification.md)
+**31 Dec 2026 IST** · Local Ubuntu project · M01–M12 · [Question routing](agent_eval_harness/question_routing.md) · [Text recall](agent_eval_harness/text_recall.md) · [Feature 10 · Human clarification](agent_eval_harness/clarification.md) · [M14-A1 · Prompt injection](agent_eval_harness/prompt_injection.md)
 
 [Workflow](#workflow) · [6 tools](#tools) · [10 nodes](#nodes) · [Problems aur root causes](#problems) · [Open gaps](#gaps) · [Code map aur tests](#code)
 
@@ -45,6 +45,8 @@ After graph → [remember eligible session turn] → Answer → public response
 ```
 
 `verify_result()` execute ke andar hai. Publish par empty ya partial result milne se summary skip ho sakti hai. Scope ambiguous ho toh clarification, invalid evidence ho toh stop. Save ke waqt session badal gayi ho toh stale result discard hota hai.
+
+[M14-A1](agent_eval_harness/prompt_injection.md) mein existing nodes par Python checks lage hain. Natural-language input router model se pehle check hota hai. Follow-up candidates, clarification replies, effective question aur selected metadata par bhi checks hain. Direct SQL apne AST validator aur runtime gate se guzarti hai. Event descriptions table cells rehti hain. Summarizer ko calculated facts milte hain.
 
 Feature 10 mein [session checkpoint](../backend/tools/memory_contract.py) par ek pending question save hota hai. Waiting ke dauran worker free hai. Agli request par [reply validation](../backend/agent/clarification.py) se original scope restore hota hai. Session aur follow-ups enabled hone chahiye. Agar history mein usable reference hi nahi hai toh full question chahiye. Human approval, uncertainty review aur feedback nodes add nahi hue.
 

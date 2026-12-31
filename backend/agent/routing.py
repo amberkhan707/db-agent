@@ -5,11 +5,12 @@ import re
 from typing import Literal
 
 from backend.agent.prompts import ROUTER
+from backend.agent.security import restricted_text
 from backend.database.catalog import Knowledge
 from backend.llm.client import InferenceStopped, ModelSession
 from backend.settings import StrictModel
 from backend.util.followup import simple_edit
-from backend.util.question import ASSET_PATTERN, GREETING, RESTRICTED, SIGNAL_PATTERN, is_direct_sql, without_greeting
+from backend.util.question import ASSET_PATTERN, GREETING, SIGNAL_PATTERN, is_direct_sql, without_greeting
 from backend.util.recall import normalize_assets
 
 Route = Literal["database", "followup", "greeting", "unrelated"]
@@ -62,7 +63,7 @@ async def classify(raw: str, models: ModelSession, knowledge: Knowledge) -> Rout
     text = without_greeting(raw)
     if is_direct_sql(text):
         return "database"  # SQL stays private and still requires validation.
-    if RESTRICTED.search(raw):
+    if restricted_text(raw):
         return "restricted"
     if GREETING.fullmatch(raw):
         return "greeting"

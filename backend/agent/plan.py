@@ -56,6 +56,9 @@ class Window:
     last_n: int | None = None
 
 
+_NAMED_SIGNAL = re.compile(r"\b(?:(?:active|real|reactive) power(?: set ?point)?|voltage|frequency|running)\b")
+
+
 def _check_scope(plan: Plan, q: str) -> None:
     """Reject a well-formed plan that drops an explicit business distinction."""
     switching = re.search(r"\b(?:switch(?:ed)?|turn(?:ed)?|went|changed to|became) on\b"
@@ -74,16 +77,19 @@ def _check_scope(plan: Plan, q: str) -> None:
     elif re.search(r"\bevents?\b", q):
         expected = "events"
     elif re.search(r"\bsnapshot\b", q):
+        if _NAMED_SIGNAL.search(q):
+            raise Clarify("A snapshot includes all measurements. Which time range should I use for this signal?")
         expected = "snapshot"
     elif re.search(r"\bstatus\b", q):
         expected = "status"
     elif re.search(r"\b(?:compare|versus|vs)\b", q):
         expected = "compare"
     elif re.search(r"\b(?:latest|current|last) (?:measurements?|readings?)\b", q):
-        if plan.intent not in {"snapshot", "readings"}:
+        # A snapshot includes every measurement, even if the user requested just one.
+        if plan.intent not in {"snapshot", "readings"} or (plan.intent == "snapshot" and _NAMED_SIGNAL.search(q)):
             raise InvalidPlan("reading_scope_mismatch")
         return
-    elif re.search(r"\b(?:active power|reactive power|real power|analog|analogue|discrete|readings?|samples?)\b", q):
+    elif _NAMED_SIGNAL.search(q) or re.search(r"\b(?:analog|analogue|discrete|readings?|samples?)\b", q):
         expected = "compare" if len(plan.assets) == 2 else "readings"
     elif re.search(r"\b(?:inventory|all (?:the )?assets)\b", q):
         expected = "assets"
@@ -106,9 +112,15 @@ def check_plan(plan: Plan, question: str) -> None:
     for mention in [*plan.assets, *([plan.signal] if plan.signal else [])]:
         if not re.search(r"(?<!\w)" + re.escape(mention.casefold()) + r"(?!\w)", q):
             raise InvalidPlan("mention_not_in_question")
-    mentions = re.findall(rf"\b{ASSET_PATTERN}\b", q)
-    if not set(mentions).issubset(a.casefold() for a in plan.assets):
+    mentions = set(re.findall(rf"\b{ASSET_PATTERN}\b", q))
+    if not mentions.issubset(a.casefold() for a in plan.assets):
         raise InvalidPlan("missing_asset_mention")
+    if mentions and len(plan.assets) > len(mentions):
+        # Allow a literal second alias ("INV01 and STATCOM"), not an incidental noun.
+        left, right = (re.escape(a.casefold()) for a in plan.assets)
+        join = r"\s*(?:,|&|\b(?:and|vs|versus|with|to)\b)\s*(?:the )?"
+        if not re.search(rf"(?<!\w)(?:{left}{join}{right}|{right}{join}{left})(?!\w)", q):
+            raise InvalidPlan("extra_asset_mention")
     if re.search(r"\b(?:predict|forecast|recommend|anomal\w*|trend|report|why)\b", q):
         raise Clarify("I can retrieve recorded data. Which readings or aggregation would you like?")
     if re.search(r"\b(?:notification|alert|acknowledged|cleared|alarm definition|configuration)\w*\b", q):
@@ -128,7 +140,7 @@ def check_plan(plan: Plan, question: str) -> None:
     if plan.intent == "assets" and re.search(r"\b(?:virtual|inverters?|statcom|physical)\b", q):
         raise Clarify("Would you like the complete inventory with locations and virtual asset flags?")
     if plan.intent in {"readings", "compare"}:
-        signals = re.findall(r"\b(?:(?:active|real|reactive) power(?: set ?point)?|voltage|frequency)\b", q)
+        signals = _NAMED_SIGNAL.findall(q)
         if len(set(signals)) > 1 or (signals and plan.signal and not re.search(
                 rf"\b{re.escape(signals[0])}\b", plan.signal.casefold())):
             raise InvalidPlan("signal_mismatch")

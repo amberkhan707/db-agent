@@ -5,10 +5,11 @@ from dataclasses import dataclass
 import re
 
 from backend.agent.prompts import RECALL
+from backend.agent.security import restricted_text, unsafe_reference
 from backend.llm.client import InferenceStopped, ModelSession
 from backend.tools.memory_contract import Turn
 from backend.util.followup import NEED, apply_edit, compare_pair, contextual_edit, simple_edit
-from backend.util.question import ASSET_PATTERN, GREETING, RESTRICTED, SIGNAL_PATTERN, Clarify, is_direct_sql
+from backend.util.question import ASSET_PATTERN, GREETING, SIGNAL_PATTERN, Clarify, is_direct_sql
 from backend.util.recall import ORDINAL, TOP_K, Reference, matching_turns, normalize_assets, terms
 
 _REFERENCE = re.compile(r"\b(?:again|agin|same|repeat|rerun|previous|earlier|first|second|third|original|"
@@ -25,7 +26,7 @@ class Resolved:
 
 def search_text(question: str, *, confirmed_followup: bool = False) -> str | None:
     """Slot edits and plain repeats always refer to the latest question."""
-    if is_direct_sql(question) or GREETING.fullmatch(question) or RESTRICTED.search(question):
+    if is_direct_sql(question) or GREETING.fullmatch(question) or restricted_text(question):
         return None
     if simple_edit(question)[0]:
         return None
@@ -61,7 +62,7 @@ async def resolve_context(question: str, turns: tuple[Turn, ...], models: ModelS
         return resolve_followup(question, turns[-1] if turns else None)
     validated = (Turn.model_validate(t) for t in turns[-TOP_K:])
     previous = tuple(t for t in validated if not t.direct and t.status != "greeting"
-                     and not is_direct_sql(t.effective) and not RESTRICTED.search(t.effective))
+                     and not unsafe_reference(t))
     if re.fullmatch(r"compare (?:both|them|the two)(?: (?:assets|inverters))?[?.!]*", question, re.I):
         return Resolved(compare_pair(previous), True)
     # Standalone callers lack the graph's earlier follow-up decision.

@@ -22,6 +22,7 @@ from backend.agent.reconciliation import needs_totals
 from backend.agent.recovery import Recovery, RetryPolicy, failure_message
 from backend.agent.results import ResultPage, ResultTooWide, inline_preview
 from backend.agent.routing import OUT_OF_SCOPE, RESTRICTED_REPLY, WELCOME, classify
+from backend.agent.security import restricted_text, unsafe_reference
 from backend.agent.summary import Summary, summarize
 from backend.agent.verification import Review, Verification, verify_result
 from backend.llm.client import Attempt, InferenceStopped, ModelSession
@@ -32,7 +33,7 @@ from backend.tools.memory_contract import MemoryResult, SessionAccess, Turn
 from backend.tools.session import CheckedRead, ToolTrace
 from backend.util.clarification import Pending, ReplyId
 from backend.util.followup import NEED, anchor_date, context_summary, simple_edit
-from backend.util.question import RESTRICTED, without_greeting
+from backend.util.question import without_greeting
 
 if TYPE_CHECKING:
     from backend.agent.service import Agent
@@ -167,6 +168,11 @@ class _Run:
         self.loaded_revision = loaded.revision
         if not state["followup"]:
             return self.continue_query(question)
+        # Check references before showing options or letting the selector see them.
+        # Never drop an unsafe match and silently substitute a different question.
+        candidates = loaded.turns if query else loaded.turns[-1:]
+        if any(unsafe_reference(turn) for turn in candidates):
+            return self.done("unsupported", RESTRICTED_REPLY, "restricted")
         latest = loaded.turns[-1] if loaded.turns else None
         if self.reply_to or (latest and latest.clarification and simple_edit(question)[0]):
             return self.resume_reply(loaded, question)
@@ -220,7 +226,7 @@ class _Run:
         update = {"question": question, "context_summary": context}
         if is_direct_sql(question):
             return Command(goto="validate_sql", update={**update, "candidate": question})
-        if RESTRICTED.search(question):
+        if restricted_text(question):
             return self.done("unsupported", RESTRICTED_REPLY, "restricted")
         if "planner" not in self.agent.clients:
             return self.done("unsupported", "Only direct SQL is available.", "planner_unavailable")

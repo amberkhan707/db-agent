@@ -5,12 +5,13 @@ from dataclasses import dataclass
 import re
 
 from backend.agent.plan import Plan, check_plan
+from backend.agent.security import restricted_text
 from backend.tools.memory_contract import Turn
 from backend.tools.resolution import Asset, Resolution
 from backend.util.clarification import Choice
 from backend.util.followup import SLOTS, apply_edit, contextual_edit, simple_edit
 from backend.util.question import (
-    ASSET_PATTERN, RESTRICTED, SIGNAL_PATTERN, Clarify, is_direct_sql, normalize_question,
+    ASSET_PATTERN, SIGNAL_PATTERN, Clarify, is_direct_sql, normalize_question,
     operation, without_greeting,
 )
 from backend.util.recall import matching_turns, terms
@@ -78,7 +79,7 @@ def plan_choices(question: str, exc: Clarify) -> tuple[Choice, ...]:
 
 
 def safe_question(text: str) -> bool:
-    return not (is_direct_sql(without_greeting(text)) or RESTRICTED.search(text) or ";" in text)
+    return not (is_direct_sql(without_greeting(text)) or restricted_text(text) or ";" in text)
 
 
 def mapping_choices(match: Resolution) -> tuple[Choice, ...]:

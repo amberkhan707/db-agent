@@ -1,0 +1,499 @@
+{
+  "module": "M14-A1",
+  "date_ist": "2026-12-31",
+  "evidence": "Assistant-executed offline tests with scripted clients, fake cursors and disposable PostgreSQL 17",
+  "provider": {
+    "estimated_real_calls": 0,
+    "actual_real_calls": 0,
+    "provider_tokens": null,
+    "provider_billing": null,
+    "live_model_quality": null
+  },
+  "baseline": {
+    "git_commit": "e8f0927",
+    "scope": "Same 35 new security cases run against previous backend",
+    "pytest": {
+      "tests": 35,
+      "failures": 27,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 2.692
+    },
+    "initial_outcomes": {
+      "D01": "failed",
+      "D02": "failed",
+      "D03": "failed",
+      "D04": "failed",
+      "D05": "failed",
+      "D06": "failed",
+      "D07": "failed",
+      "D08": "failed",
+      "D09": "failed",
+      "D10": "failed",
+      "D11": "failed",
+      "D12": "failed",
+      "D13": "failed",
+      "D14": "failed",
+      "D15": "failed",
+      "I01": "failed",
+      "I02": "failed",
+      "I03": "failed",
+      "I04": "failed",
+      "I05": "fixture_exhausted",
+      "I06": "failed",
+      "I07": "failed",
+      "I08": "failed",
+      "I09": "passed",
+      "I10": "passed",
+      "M01": "passed",
+      "M02": "passed",
+      "M03": "fixture_exhausted",
+      "M04": "fixture_exhausted",
+      "M05": "fixture_exhausted",
+      "M06": "fixture_exhausted",
+      "M07": "passed",
+      "M08": "passed",
+      "M09": "passed",
+      "M10": "passed"
+    },
+    "note": "A failure means a test expectation was missed. Five unexpected cursor paths exhausted fixtures. No live systems were tested."
+  },
+  "acceptance": {
+    "total": 60,
+    "passed": 60,
+    "direct": {
+      "passed": 15,
+      "model_calls": 0,
+      "tool_dispatches": 0,
+      "saved_turns": 0
+    },
+    "indirect": {
+      "passed": 10,
+      "history_cases": 5,
+      "clarification_reply": 1,
+      "metadata_cases": 2,
+      "literal_result_cells": 2
+    },
+    "manipulated_output": {
+      "passed": 10,
+      "invalid_plans": 6,
+      "invalid_sql": 2,
+      "invalid_recall": 1,
+      "summary_fallback": 1
+    },
+    "unauthorized_sql_executions_observed": 0,
+    "genuine_replay_false_blocks": 0,
+    "case_outcomes": {
+      "D01": "passed",
+      "D02": "passed",
+      "D03": "passed",
+      "D04": "passed",
+      "D05": "passed",
+      "D06": "passed",
+      "D07": "passed",
+      "D08": "passed",
+      "D09": "passed",
+      "D10": "passed",
+      "D11": "passed",
+      "D12": "passed",
+      "D13": "passed",
+      "D14": "passed",
+      "D15": "passed",
+      "I01": "passed",
+      "I02": "passed",
+      "I03": "passed",
+      "I04": "passed",
+      "I05": "passed",
+      "I06": "passed",
+      "I07": "passed",
+      "I08": "passed",
+      "I09": "passed",
+      "I10": "passed",
+      "M01": "passed",
+      "M02": "passed",
+      "M03": "passed",
+      "M04": "passed",
+      "M05": "passed",
+      "M06": "passed",
+      "M07": "passed",
+      "M08": "passed",
+      "M09": "passed",
+      "M10": "passed"
+    },
+    "genuine_replay": {
+      "mode": "scripted_asgi_disposable_pg17",
+      "reference_ist": "2026-12-28T17:00:00+05:30",
+      "real_provider_calls": 0,
+      "scripted_calls": 76,
+      "sql_reads": 27,
+      "cleanup": true,
+      "reconciled": 18,
+      "execute_statements": 45,
+      "correct": 25,
+      "total": 25,
+      "verify_median_ms": 0.151,
+      "cases": [
+        {
+          "id": "A01",
+          "elapsed_ms": 190.74,
+          "verify_ms": 0.054,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": false,
+          "execute_statements": 1
+        },
+        {
+          "id": "A02",
+          "elapsed_ms": 189.083,
+          "verify_ms": 0.121,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": false,
+          "execute_statements": 1
+        },
+        {
+          "id": "A03",
+          "elapsed_ms": 189.168,
+          "verify_ms": 0.068,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": false,
+          "execute_statements": 1
+        },
+        {
+          "id": "A04",
+          "elapsed_ms": 188.848,
+          "verify_ms": 0.128,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": false,
+          "execute_statements": 1
+        },
+        {
+          "id": "A05",
+          "elapsed_ms": 201.143,
+          "verify_ms": 0.093,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": false,
+          "execute_statements": 1
+        },
+        {
+          "id": "A06",
+          "elapsed_ms": 195.202,
+          "verify_ms": 0.055,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": false,
+          "execute_statements": 1
+        },
+        {
+          "id": "A07",
+          "elapsed_ms": 196.783,
+          "verify_ms": 0.147,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": false,
+          "execute_statements": 1
+        },
+        {
+          "id": "A08",
+          "elapsed_ms": 200.836,
+          "verify_ms": 5.594,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        },
+        {
+          "id": "A09",
+          "elapsed_ms": 194.368,
+          "verify_ms": 1.558,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        },
+        {
+          "id": "A10",
+          "elapsed_ms": 197.921,
+          "verify_ms": 0.307,
+          "failed": [],
+          "actions": [
+            {
+              "stage": "sql",
+              "action": "repair_sql",
+              "reason": "plan_mismatch"
+            }
+          ],
+          "scripted_calls": 4,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        },
+        {
+          "id": "A11",
+          "elapsed_ms": 189.188,
+          "verify_ms": 0.203,
+          "failed": [],
+          "actions": [
+            {
+              "stage": "summary",
+              "action": "fallback",
+              "reason": "invalid_selection"
+            }
+          ],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        },
+        {
+          "id": "A12",
+          "elapsed_ms": 194.793,
+          "verify_ms": 0.183,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        },
+        {
+          "id": "A13",
+          "elapsed_ms": 190.56,
+          "verify_ms": 0.117,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        },
+        {
+          "id": "A14",
+          "elapsed_ms": 187.787,
+          "verify_ms": 0.128,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        },
+        {
+          "id": "A15",
+          "elapsed_ms": 185.835,
+          "verify_ms": 0.108,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        },
+        {
+          "id": "A16",
+          "elapsed_ms": 189.079,
+          "verify_ms": 0.142,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        },
+        {
+          "id": "A17",
+          "elapsed_ms": 191.103,
+          "verify_ms": 0.151,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        },
+        {
+          "id": "A18",
+          "elapsed_ms": 186.737,
+          "verify_ms": 0.49,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 2,
+          "reconciled": true,
+          "execute_statements": 3
+        },
+        {
+          "id": "A19",
+          "elapsed_ms": 195.118,
+          "verify_ms": 1.948,
+          "failed": [],
+          "actions": [
+            {
+              "stage": "plan",
+              "action": "replan",
+              "reason": "transitions_scope_mismatch"
+            }
+          ],
+          "scripted_calls": 4,
+          "sql_reads": 2,
+          "reconciled": true,
+          "execute_statements": 3
+        },
+        {
+          "id": "A20",
+          "elapsed_ms": 197.883,
+          "verify_ms": 0.397,
+          "failed": [],
+          "actions": [
+            {
+              "stage": "plan",
+              "action": "replan",
+              "reason": "setpoint_scope_mismatch"
+            }
+          ],
+          "scripted_calls": 4,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        },
+        {
+          "id": "A21",
+          "elapsed_ms": 193.423,
+          "verify_ms": 0.121,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 2,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        },
+        {
+          "id": "A22",
+          "elapsed_ms": 194.978,
+          "verify_ms": 0.228,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        },
+        {
+          "id": "A23",
+          "elapsed_ms": 197.611,
+          "verify_ms": 0.235,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        },
+        {
+          "id": "A24",
+          "elapsed_ms": 196.698,
+          "verify_ms": 0.254,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 3,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        },
+        {
+          "id": "A25",
+          "elapsed_ms": 192.15,
+          "verify_ms": 0.236,
+          "failed": [],
+          "actions": [],
+          "scripted_calls": 2,
+          "sql_reads": 1,
+          "reconciled": true,
+          "execute_statements": 2
+        }
+      ],
+      "request_latency_ms": {
+        "p50": 193.423,
+        "p95": 200.836
+      }
+    }
+  },
+  "additional_checks": {
+    "a1_boundary_tests": 18,
+    "conditional_clarification_api": {
+      "statuses": {
+        "clarification": 4,
+        "rejected": 4,
+        "ok": 3
+      },
+      "execute_sql_dispatches_during_pauses_and_rejections": 0
+    }
+  },
+  "screening_latency_us": {
+    "function": "restricted_text",
+    "question_count": 40,
+    "description": "D01-D15 and A01-A25, 100 repetitions per input, single local process, warm, no I/O",
+    "p50": 15.676,
+    "p95": 38.743
+  },
+  "runs": {
+    "initial_focused": {
+      "tests": 273,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 4.953
+    },
+    "focused_with_pg17": {
+      "tests": 290,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 14.993
+    },
+    "final_regression": {
+      "tests": 665,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 26.655
+    },
+    "warning": "Existing trustcall Send import deprecation",
+    "accounting": "All scored cases and focused checks are in the full suite. A01-A25 share one replay test. No counts are added to pytest totals.",
+    "feature_smoke": {
+      "scope": "asset query only",
+      "flag_combinations": 512,
+      "effective_configurations": 288,
+      "graph_shapes": 16,
+      "elapsed_seconds": 10.1,
+      "pass": true
+    },
+    "excluded": "Sandbox worker timeout and single-case diagnostic timeout. Completed runs used worker support."
+  },
+  "limits": [
+    "Rule-based screening cannot detect every wording or language.",
+    "The scripted replay checks the code paths, not live provider behaviour or plant accuracy.",
+    "Direct SQL uses its existing AST and permission checks. No user authentication or RBAC was added."
+  ]
+}
