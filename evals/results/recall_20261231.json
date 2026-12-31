@@ -1,0 +1,464 @@
+{
+  "date_ist": "2026-12-31",
+  "scope": "M12 follow-up, session-scoped lexical recall and validated reference selection",
+  "evidence": "Assistant-executed, synthetic data. Repeated development examples are not independent quality estimates.",
+  "checks": {
+    "pytest": {
+      "total": 508,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_seconds": 22.162,
+      "recall_subset": 33,
+      "warning": "trustcall import of deprecated langgraph.constants.Send"
+    },
+    "postgres": {
+      "history_turns": 104,
+      "ui_limit": 100,
+      "older_matches": 3,
+      "two_available_returned": 2,
+      "other_thread_blocked": true,
+      "clear_revoked": true,
+      "test": "test_text_recall_searches_beyond_ui_history_within_one_chat",
+      "test_duration_seconds": 4.655
+    },
+    "matrix": {
+      "flag_combinations": 512,
+      "effective_configurations": 288,
+      "graph_shapes": 16,
+      "elapsed_seconds": 9.72,
+      "pass": true
+    },
+    "chrome": {
+      "evidence": "Real Chrome, separate API processes, synthetic ScadaDB, PostgreSQL session store",
+      "checks": {
+        "left_new_chat": true,
+        "collapse_reopen": true,
+        "fresh_session": true,
+        "private_title": true,
+        "separate_session": true,
+        "latest_first": true,
+        "no_context_leak": true,
+        "other_profile": true,
+        "restored_table": true,
+        "stable_title_reordered": true,
+        "reload": true,
+        "idle_hides_titles": true,
+        "resume_chats": true,
+        "mobile_switch": true,
+        "reopen_chrome_and_api": true,
+        "metadata_only": true,
+        "followup_after_restart": true,
+        "clear_only_one": true,
+        "clear_all_individually": true,
+        "no_page_errors": true
+      },
+      "timings": {
+        "restore_table_ms": 205.393
+      },
+      "pass": true
+    },
+    "scripted_models": {
+      "total": 50,
+      "correct": 49,
+      "failed": [
+        {
+          "id": "U13",
+          "status": "clarification",
+          "failed_checks": [
+            "preview",
+            "rows",
+            "csv",
+            "status",
+            "plan",
+            "validated",
+            "executed",
+            "sources",
+            "summary"
+          ]
+        }
+      ],
+      "comparison": "Same 50 M11 questions and scripted clients as the historical cleanup replay. Public context notes and tool evidence counts changed.",
+      "differing_cases_by_field": {
+        "id": 0,
+        "status": 0,
+        "reason": 0,
+        "steps": 0,
+        "tools": 4,
+        "calls": 0,
+        "actions": 0,
+        "verification": 0,
+        "revision": 0,
+        "checks": 0,
+        "public": 6,
+        "csv": 0,
+        "rows": 0,
+        "history": 0
+      }
+    }
+  },
+  "issues": [
+    "Initial focused run had 23 passes and 6 failures. Missing context, private SQL displacement, paired comparison, two dropped constraints and a conflicting asset reference were corrected.",
+    "Collection previously failed because dev.seed_historian was removed. Test fixture and guards recovered from commit 03573d6, without the admin CLI."
+  ],
+  "usage": {
+    "live_ifm_calls": 0,
+    "ifm_coverage": "scripted client only",
+    "local_model": "llama3.2:3b",
+    "local_calls_including_diagnostic": {
+      "attempts": 35,
+      "reported": 35,
+      "input_tokens": 7941,
+      "output_tokens": 279,
+      "provider_latency_ms": 74157.276
+    },
+    "cost": "Local token rates configured as zero. Hardware costs unmeasured. No IFM billing measured.",
+    "maximum_added_model_calls_per_question": 1
+  },
+  "local_diagnostic": {
+    "status": "pass",
+    "purpose": "recall",
+    "model": "local:llama3.2:3b",
+    "latency_ms": 5608.407,
+    "input_tokens": 36,
+    "output_tokens": 8,
+    "projected_usd": "0.0",
+    "finish_reason": "stop"
+  },
+  "final_inputs": {
+    "history": "Show {signal} of {asset} on 2026-12-28. INV01 active power, INV02 active power, INV03 reactive power, then INV100 to INV124 voltage.",
+    "cases": [
+      {
+        "case": 1,
+        "previous_count": 3,
+        "current": "Show me the first inverter's active power again",
+        "expected": "Show active power of INV01 on 2026-12-28"
+      },
+      {
+        "case": 2,
+        "previous_count": 2,
+        "current": "Could you repeat the same analysis for me?",
+        "expected": "Show active power of INV02 on 2026-12-28"
+      },
+      {
+        "case": 3,
+        "previous_count": 3,
+        "current": "Run the first one for yesterday",
+        "expected": "Show active power of INV01 on yesterday"
+      },
+      {
+        "case": 4,
+        "previous_count": 2,
+        "current": "run it agin",
+        "expected": "Show active power of INV02 on 2026-12-28"
+      },
+      {
+        "case": 5,
+        "previous_count": 3,
+        "current": "Go back to the INV01 active power query for yesterday",
+        "expected": "Show active power of INV01 on yesterday"
+      },
+      {
+        "case": 6,
+        "previous_count": 2,
+        "current": "List all assets",
+        "expected": "List all assets"
+      },
+      {
+        "case": 7,
+        "previous_count": 2,
+        "current": "Compare both",
+        "expected": "Compare active power of INV01 and INV02 on 2026-12-28"
+      },
+      {
+        "case": 8,
+        "previous_count": 28,
+        "current": "Please revisit inverter 1 active power from earlier",
+        "expected": "Show active power of inverter 1 on 2026-12-28"
+      }
+    ],
+    "check": "Case-insensitive effective question equality after ranking and resolution. No real historian or planner used for these cases."
+  },
+  "local_development_runs": [
+    {
+      "provider": "Ollama",
+      "revision": "initial",
+      "cases": 6,
+      "correct": 1,
+      "usage": {
+        "attempts": 6,
+        "reported": 6,
+        "input_tokens": 2008,
+        "output_tokens": 105,
+        "provider_latency_ms": 19545.873
+      },
+      "failures": [
+        {
+          "question": "Show me the first inverter's active power again",
+          "expected": "Show active power of INV01 on 2026-12-28",
+          "observed": "clarify"
+        },
+        {
+          "question": "Could you repeat the same analysis for me?",
+          "expected": "Show active power of INV02 on 2026-12-28",
+          "observed": "clarify"
+        },
+        {
+          "question": "Run the first one for yesterday",
+          "expected": "Show active power of INV01 on yesterday",
+          "observed": "Show reactive power of INV03 on yesterday"
+        },
+        {
+          "question": "run it agin",
+          "expected": "Show active power of INV02 on 2026-12-28",
+          "observed": "clarify"
+        },
+        {
+          "question": "List all assets",
+          "expected": "List all assets",
+          "observed": "clarify"
+        }
+      ]
+    },
+    {
+      "provider": "Ollama",
+      "revision": "bounded selection",
+      "cases": 6,
+      "correct": 4,
+      "usage": {
+        "attempts": 3,
+        "reported": 3,
+        "input_tokens": 629,
+        "output_tokens": 18,
+        "provider_latency_ms": 5068.193
+      },
+      "failures": [
+        {
+          "question": "Show me the first inverter's active power again",
+          "expected": "Show active power of INV01 on 2026-12-28",
+          "observed": "Show active power of INV02 on 2026-12-28"
+        },
+        {
+          "question": "Go back to the INV01 active power query for yesterday",
+          "expected": "Show active power of INV01 on yesterday",
+          "observed": "Go back to the INV01 active power query for yesterday"
+        }
+      ]
+    },
+    {
+      "provider": "Ollama",
+      "revision": "ordinal rules",
+      "cases": 6,
+      "correct": 6,
+      "usage": {
+        "attempts": 3,
+        "reported": 3,
+        "input_tokens": 630,
+        "output_tokens": 18,
+        "provider_latency_ms": 3040.383
+      },
+      "failures": []
+    },
+    {
+      "provider": "llama.cpp",
+      "revision": "first direct server test",
+      "cases": 6,
+      "correct": 4,
+      "usage": {
+        "attempts": 3,
+        "reported": 3,
+        "input_tokens": 660,
+        "output_tokens": 16,
+        "provider_latency_ms": 7144.033
+      },
+      "failures": [
+        {
+          "question": "Could you repeat the same analysis for me?",
+          "expected": "Show active power of INV02 on 2026-12-28",
+          "observed": "clarify"
+        },
+        {
+          "question": "Go back to the INV01 active power query for yesterday",
+          "expected": "Show active power of INV01 on yesterday",
+          "observed": "clarify"
+        }
+      ]
+    },
+    {
+      "provider": "Ollama",
+      "revision": "schema",
+      "cases": 6,
+      "correct": 6,
+      "usage": {
+        "attempts": 3,
+        "reported": 3,
+        "input_tokens": 612,
+        "output_tokens": 18,
+        "provider_latency_ms": 4929.173
+      },
+      "failures": []
+    },
+    {
+      "provider": "llama.cpp",
+      "revision": "schema",
+      "cases": 6,
+      "correct": 6,
+      "usage": {
+        "attempts": 3,
+        "reported": 3,
+        "input_tokens": 642,
+        "output_tokens": 18,
+        "provider_latency_ms": 7088.475
+      },
+      "failures": []
+    },
+    {
+      "provider": "Ollama",
+      "revision": "expanded suite",
+      "cases": 8,
+      "correct": 7,
+      "usage": {
+        "attempts": 4,
+        "reported": 4,
+        "input_tokens": 832,
+        "output_tokens": 24,
+        "provider_latency_ms": 5729.289
+      },
+      "failures": [
+        {
+          "question": "Please revisit inverter 1 active power from earlier",
+          "expected": "Show active power of inverter 1 on 2026-12-28",
+          "observed": "clarify"
+        }
+      ]
+    },
+    {
+      "provider": "llama.cpp",
+      "revision": "expanded suite",
+      "cases": 8,
+      "correct": 7,
+      "usage": {
+        "attempts": 4,
+        "reported": 4,
+        "input_tokens": 872,
+        "output_tokens": 24,
+        "provider_latency_ms": 7755.614
+      },
+      "failures": [
+        {
+          "question": "Please revisit inverter 1 active power from earlier",
+          "expected": "Show active power of inverter 1 on 2026-12-28",
+          "observed": "clarify"
+        }
+      ]
+    },
+    {
+      "provider": "Ollama",
+      "revision": "alias normalization only",
+      "cases": 1,
+      "correct": 0,
+      "usage": {
+        "attempts": 1,
+        "reported": 1,
+        "input_tokens": 218,
+        "output_tokens": 6,
+        "provider_latency_ms": 813.125
+      },
+      "failures": [
+        {
+          "question": "Please revisit inverter 1 active power from earlier",
+          "expected": "Show active power of inverter 1 on 2026-12-28",
+          "observed": "clarify"
+        }
+      ]
+    },
+    {
+      "provider": "Ollama",
+      "revision": "final",
+      "cases": 8,
+      "correct": 8,
+      "usage": {
+        "attempts": 2,
+        "reported": 2,
+        "input_tokens": 391,
+        "output_tokens": 12,
+        "provider_latency_ms": 1802.403
+      },
+      "failures": [],
+      "model_attempts": [
+        {
+          "case": 2,
+          "purpose": "recall",
+          "metrics": {
+            "model": "local:llama3.2:3b",
+            "latency_ms": 1016.603,
+            "input_tokens": 198,
+            "output_tokens": 6,
+            "projected_usd": "0.0",
+            "finish_reason": "stop"
+          },
+          "outcome": "parsed",
+          "elapsed_ms": 1017.348
+        },
+        {
+          "case": 4,
+          "purpose": "recall",
+          "metrics": {
+            "model": "local:llama3.2:3b",
+            "latency_ms": 785.8,
+            "input_tokens": 193,
+            "output_tokens": 6,
+            "projected_usd": "0.0",
+            "finish_reason": "stop"
+          },
+          "outcome": "parsed",
+          "elapsed_ms": 786.323
+        }
+      ]
+    },
+    {
+      "provider": "llama.cpp",
+      "revision": "final",
+      "cases": 8,
+      "correct": 8,
+      "usage": {
+        "attempts": 2,
+        "reported": 2,
+        "input_tokens": 411,
+        "output_tokens": 12,
+        "provider_latency_ms": 5632.308
+      },
+      "failures": [],
+      "model_attempts": [
+        {
+          "case": 2,
+          "purpose": "recall",
+          "metrics": {
+            "model": "local:llama3.2:3b",
+            "latency_ms": 4825.028,
+            "input_tokens": 208,
+            "output_tokens": 6,
+            "projected_usd": "0.0",
+            "finish_reason": "stop"
+          },
+          "outcome": "parsed",
+          "elapsed_ms": 4825.81
+        },
+        {
+          "case": 4,
+          "purpose": "recall",
+          "metrics": {
+            "model": "local:llama3.2:3b",
+            "latency_ms": 807.28,
+            "input_tokens": 203,
+            "output_tokens": 6,
+            "projected_usd": "0.0",
+            "finish_reason": "stop"
+          },
+          "outcome": "parsed",
+          "elapsed_ms": 807.713
+        }
+      ]
+    }
+  ]
+}

@@ -208,7 +208,7 @@ def summary(rows, clean):
 async def evaluate(destination: Path):
     cases = dataset()
     agent = await local_agent(fixture=True)
-    if set(agent.clients) != {"planner", "sql_generator", "summarizer"}:
+    if not {"planner", "sql_generator", "summarizer"}.issubset(agent.clients):
         raise ValueError("All configured profiles are required")
     clients = agent.clients.copy()
     controls = await acceptance.boundary_checks()

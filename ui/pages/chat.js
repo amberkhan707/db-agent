@@ -16,10 +16,12 @@ let connected = false, hasSession = false, busy = false, active = null;
 let epoch = 0, pollTimer, idleTimer, deadline = 0, stopping = false;
 let idleSeconds = 900;
 let memory = false, followups = false;
+let pending = null;
 
 function draw() {
   const interactive = connected && !busy;
   input.disabled = !interactive || !!active || !lock.hidden;
+  if (pending) pending.group.disabled = input.disabled;
   send.disabled = input.disabled || !input.value.trim();
   send.hidden = !!active;
   stop.hidden = !active;
@@ -34,6 +36,28 @@ function draw() {
   status.dataset.state = status.textContent.toLowerCase();
 }
 
+function clearPrompt() {
+  pending?.group.remove();
+  pending = null;
+  input.placeholder = placeholder;
+}
+
+function offerReply(item, clarification) {
+  clearPrompt();
+  if (!followups || !clarification) return;
+  const group = item.offer(clarification, label => {
+    if (input.disabled || pending?.group !== group) return;
+    input.value = label;
+    draw();
+    form.requestSubmit();
+  }, () => {
+    clearPrompt();
+    input.focus();
+  });
+  pending = {id: clarification.id, group};
+  input.placeholder = clarification.options.length ? 'Choose an option or type its text…' : 'Type your clarification…';
+}
+
 function reset() {
   epoch++;
   clearTimeout(pollTimer);
@@ -44,7 +68,7 @@ function reset() {
   conversation.replaceChildren();
   renderChats([]);
   expectChat(undefined);
-  input.placeholder = placeholder;
+  clearPrompt();
   active = null;
   stopping = false;
   if (confirm.open) confirm.close('cancel');
@@ -129,7 +153,8 @@ function updateJob(job, item) {
       refreshChats().catch(e => { if (stamp === epoch) report(e); });
       channel.postMessage('history');
     }
-    if (followups && job.status === 'clarification') input.placeholder = 'Type your clarification…';
+    if (job.clarification) offerReply(item, job.clarification);
+    else if (!['failed', 'cancelled', 'rejected'].includes(job.status)) clearPrompt();
     item.element.scrollIntoView({block: 'start'});
   }
   draw();
@@ -183,8 +208,8 @@ async function connect() {
       await item.restore(data, i === saved.turns.length - 1 && !saved.active);
       if (stamp !== epoch) return;
     }
+    if (saved.turns.at(-1)?.clarification) offerReply(turns.at(-1), saved.turns.at(-1).clarification);
     if (saved.active) updateJob(saved.active, addTurn(saved.active));
-    else if (followups && saved.turns.at(-1)?.status === 'clarification') input.placeholder = 'Type your clarification…';
     turns.at(-1)?.element.scrollIntoView({block: 'start'});
   } catch (e) {
     if (stamp === epoch) report(e);
@@ -228,10 +253,10 @@ form.addEventListener('submit', async event => {
       hasSession = true;
       channel.postMessage('changed');
     }
-    const job = await chatApi.submit(text);
+    const job = await chatApi.submit(text, pending?.id);
     if (stamp !== epoch) return;
     input.value = '';
-    input.placeholder = placeholder;
+    if (!pending) input.placeholder = placeholder;
     scheduleLock(idleSeconds);
     const item = addTurn(job);
     updateJob(job, item);

@@ -268,7 +268,7 @@ async def evaluate(dataset, destination: Path, resume_from: Path | None = None):
     if destination.exists():
         raise FileExistsError("Choose a new report path to preserve evidence")
     agent = await local_agent(fixture=True)
-    if set(agent.clients) != {"planner", "sql_generator", "summarizer"}:
+    if not {"planner", "sql_generator", "summarizer"}.issubset(agent.clients):
         raise ValueError("Stage 9 requires all three configured profiles")
     models = {k: v.model_name for k, v in agent.clients.items()}
     digest = sha256(DATA.read_bytes()).hexdigest()

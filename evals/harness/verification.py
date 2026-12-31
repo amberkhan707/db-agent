@@ -82,18 +82,26 @@ async def evaluate(settings, source, memory):
                                           and answer.steps.count("execute") == 1
                                           and "publish" in answer.steps
                                           and answer.steps.index("execute") + 1 == answer.steps.index("publish"))
+                reconciled = bool(evidence and evidence.reconciled)
+                checks["measurement_control"] = reconciled == (
+                    case.intent in {"readings", "compare", "setpoint", "transitions"})
+                statements = sum(t.statements for t in answer.tools if t.tool == "execute_sql")
+                checks["statement_count"] = statements == scored["sql_reads"] + int(reconciled)
                 expected = [FAULTS[case.id]] if case.id in FAULTS else []
                 checks["recovery"] = [(r.action, r.reason) for r in answer.recoveries] == expected
                 checks["private_trace"] = not {"recoveries", "verification", "steps"}.intersection(job)
                 rows.append(dict(id=case.id, elapsed_ms=elapsed, verify_ms=evidence.elapsed_ms if evidence else None,
                                  failed=[k for k, ok in checks.items() if not ok],
                                  actions=[r.model_dump(exclude_none=True) for r in answer.recoveries],
-                                 scripted_calls=len(answer.calls), sql_reads=scored["sql_reads"]))
+                                 scripted_calls=len(answer.calls), sql_reads=scored["sql_reads"],
+                                 reconciled=reconciled, execute_statements=statements))
         finally:
             clean = await api.clear_test_sessions(client)
     times = sorted(r["verify_ms"] for r in rows if r["verify_ms"] is not None)
     return {"mode": "scripted_asgi_disposable_pg17", "reference_ist": dataset.reference_ist,
             "real_provider_calls": 0, "scripted_calls": sum(r["scripted_calls"] for r in rows),
             "sql_reads": sum(r["sql_reads"] for r in rows), "cleanup": clean,
+            "reconciled": sum(r["reconciled"] for r in rows),
+            "execute_statements": sum(r["execute_statements"] for r in rows),
             "correct": sum(not r["failed"] for r in rows), "total": len(rows),
             "verify_median_ms": median(times) if times else None, "cases": rows}

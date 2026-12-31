@@ -169,7 +169,7 @@ def test_candidate_cap_and_attempts_are_independent():
 
 
 def tag(name="active_power", unit="kW", key=44, kind=8, signal="Analog", state=(None, None), asset="PRIVATE-ID"):
-    return (asset, 8, kind, key, name, None, None, signal, unit, *state)
+    return (asset, 8, kind, key, name, None, None, signal, unit, *state, None, None, None)
 
 
 def measurement(tags, units=(), query="active power", **options):

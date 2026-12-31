@@ -469,21 +469,14 @@ def test_browser_chat_directory_greeting_isolation_idle_and_expiry(servers):
     asyncio.run(scenario())
 
 
-def test_verification_replay(servers):
-    """Replay the fixed questions with four deliberate model mistakes. Only private test sockets."""
-    import json
-
+@pytest.fixture(scope="module")
+def seeded_historian(servers):
     from psycopg import sql
-
     from backend.database.catalog import load_knowledge
-    from backend.settings import Settings
-    from backend.tools.memory import PostgresMemory, setup_memory
-    from dev.seed_historian import fixture
+    from tests.fixtures.historian import fixture
     from evals.harness.planning import REFERENCE
-    from evals.harness.verification import evaluate
 
-    databases, secrets = servers
-    settings = Settings.model_validate({**load_settings().model_dump(), "databases": databases})
+    databases, _ = servers
     schema = load_knowledge(databases.historian).catalog
     batches = fixture(REFERENCE.date())
     with psycopg.connect(host=databases.historian.host, port=5451, dbname="postgres", user="fixture_admin") as admin:
@@ -499,6 +492,18 @@ def test_verification_replay(servers):
                 for row in batch.rows:
                     stream.write_row(tuple(row[i] for i in indices))
             admin.execute(sql.SQL("GRANT SELECT ON {} TO reader").format(sql.Identifier(name)))
+
+
+def test_verification_replay(servers, seeded_historian):
+    """Replay the fixed questions with four deliberate model mistakes. Only private test sockets."""
+    import json
+
+    from backend.settings import Settings
+    from backend.tools.memory import PostgresMemory, setup_memory
+    from evals.harness.verification import evaluate
+
+    databases, secrets = servers
+    settings = Settings.model_validate({**load_settings().model_dump(), "databases": databases})
     with psycopg.connect(host=databases.memory.host, port=5452, dbname="postgres", user="fixture_admin") as admin:
         admin.execute("GRANT CREATE ON SCHEMA public TO writer")
 
@@ -514,4 +519,298 @@ def test_verification_replay(servers):
                 for name in ("db_agent_sessions", "store", "checkpoints"):
                     assert await one(conn, f"SELECT count(*) FROM {name}") == (0,)
 
+    asyncio.run(scenario())
+
+
+def test_text_recall_searches_beyond_ui_history_within_one_chat(servers):
+    """Read committed, scoped turns through the same runtime gate as the agent."""
+    from backend.settings import Settings
+    from backend.tools import ToolCall, ToolError, ToolSession
+    from backend.tools.memory import PostgresMemory, SessionKey, Turn, setup_memory
+
+    async def scenario():
+        databases, secrets = servers
+        with psycopg.connect(host=databases.memory.host, port=5452, dbname="postgres",
+                             user="fixture_admin") as admin:
+            admin.execute("GRANT CREATE ON SCHEMA public TO writer")
+        config = Settings.model_validate({**load_settings().model_dump(), "databases": databases})
+        first, other = SessionKey.new(), SessionKey.new()
+        async with open_databases(databases, secrets) as db:
+            await setup_memory(db)
+            storage = PostgresMemory(config, secrets, historian_identity=db.historian_identity)
+
+            def bind(key):
+                access = storage.bind(key, True)
+                gate = ToolSession(config, None, permissions=frozenset({"memory_only"}), memory=access)
+                return access, gate
+
+            async def call(gate, action, **kwargs):
+                return await gate.dispatch(ToolCall(name="manage_memory", arguments={"action": action, **kwargs}))
+
+            async def save(key, asset, metric, date="2026-12-28"):
+                access, gate = bind(key)
+                await call(gate, "load")
+                text = f"Show {metric} of {asset} on {date}"
+                access.pending = Turn(question=text, effective=text, assets=[asset], signal=metric,
+                                      date_ist=date, direct=False, status="ok", message="Query completed.",
+                                      sql="SELECT asset_id FROM lntds_assets")
+                await call(gate, "save")
+
+            for key in (first, other):
+                await call(bind(key)[1], "open")
+            query = "Go back to the INV01 active power question"
+            await save(first, "INV01", "active power")
+            await save(first, "INV02", "voltage")
+            two = await call(bind(first)[1], "load", question=query)
+            assert [t.assets[0] for t in two.turns] == ["INV01", "INV02"]
+            await save(first, "INV01", "voltage")
+            await save(first, "INV02", "active power")
+            for i in range(100):
+                await save(first, f"INV{100+i}", "voltage")
+            await save(other, "INV01", "active power", "2026-01-02")
+            assert len((await call(bind(first)[1], "history")).turns) == 100
+            loaded = await call(bind(first)[1], "load", question=query)
+            assert loaded.revision == 104
+            assert [(t.assets[0], t.signal) for t in loaded.turns] == [
+                ("INV01", "active power"), ("INV01", "voltage"), ("INV02", "active power")]
+            assert all(t.date_ist == "2026-12-28" for t in loaded.turns)
+            assert (await call(bind(first)[1], "load")).turns[-1].assets == ["INV199"]
+            await call(bind(first)[1], "clear")
+            with pytest.raises(ToolError, match="session_unavailable"):
+                await call(bind(first)[1], "load", question=query)
+            assert (await call(bind(other)[1], "load", question=query)).turns[0].date_ist == "2026-01-02"
+            await call(bind(other)[1], "clear")
+            async with db.memory() as conn:
+                for name in ("db_agent_sessions", "store", "checkpoints"):
+                    assert await one(conn, f"SELECT count(*) FROM {name}") == (0,)
+
+    asyncio.run(scenario())
+
+
+def test_reconcile_untrusted_samples_with_pg_controls(servers, seeded_historian):
+    """Reproduce the historical 36 mutations using controls from the live fixture transaction."""
+    from collections import Counter
+    from datetime import datetime
+    from backend.agent.plan import Plan, Window
+    from backend.agent.queries import UnreliableResult, contract
+    from backend.agent.verification import Review, verify_result
+    from backend.database.catalog import load_knowledge
+    from backend.settings import Settings
+    from backend.tools import ToolCall, ToolSession
+    from evals.harness import acceptance, interview
+    from evals.harness.planning import REFERENCE
+
+    cfg = Settings.model_validate({**load_settings().model_dump(), "databases": servers[0]})
+    knowledge = load_knowledge(servers[0].historian)
+
+    async def scenario():
+        outcomes = Counter()
+        async with open_databases(*servers) as db:
+            for case in interview.dataset():
+                if (not isinstance(case, interview.NewCase) or case.intent != "readings"
+                        or "measurement_value" not in case.columns or not case.rows):
+                    continue
+                tools = ToolSession(cfg, db.historian, permissions=frozenset({"historian_read"}))
+                alias = case.assets[0].removeprefix("SYN_")
+                name = {-920000: "active power", -919999: "reactive power"}[case.signals[0]]
+                asset = (await tools.dispatch(ToolCall(name="resolve_asset", arguments={"query": alias}))).selected
+                tag = (await tools.dispatch(ToolCall(name="resolve_measurement",
+                       arguments={"asset_id": asset.asset_id, "query": name}))).selected
+                plan = Plan(intent="readings", operation="raw", signal=name, assets=[alias])
+                g = contract(plan, (case.table,), Window(*map(datetime.fromisoformat, case.window), False),
+                             (asset,), (tag,), case.question, True)
+                query = g.read.reference()
+                batch = await tools.dispatch(ToolCall(name="execute_sql", arguments={"sql": query}),
+                                             expected_sql=query, reconcile=True)
+                assert acceptance.same_rows(case, batch.table.rows)
+                original = batch.table.rows
+                samples = {"clean": original, "omitted": original[1:]}
+                for label, i, value in [("asset", 1, "OTHER"), ("signal", 2, 999), ("end", 0, case.window[1]),
+                                        ("quality", 4, "1"), ("value", 3, original[0][3] + 1.0)]:
+                    samples[label] = ((*original[0][:i], value, *original[0][i+1:]), *original[1:])
+                for label, rows in samples.items():
+                    review = Review(case.question, REFERENCE, knowledge.dictionary.rules, True, batch.control, [])
+                    try:
+                        result = verify_result(g, batch.table.model_copy(update={"rows": rows}), None,
+                                               knowledge.catalog, cfg.tools.execute_sql.max_read_bytes, review=review)
+                    except UnreliableResult as exc:
+                        assert label != "clean"
+                        outcomes[str(exc)] += 1
+                    else:
+                        assert label == "clean" and review.reconciled and acceptance.same_rows(case, result.rows)
+                        outcomes["clean"] += 1
+        assert outcomes == dict.fromkeys(["clean", "sample_count_mismatch", "sample_value_mismatch",
+                                         "asset_mismatch", "measurement_mismatch", "unexpected_cell_type",
+                                         "window_mismatch"], 6)
+        print(dict(outcomes))
+
+    asyncio.run(scenario())
+
+
+def test_turn_on_at_the_start_of_the_window(servers, seeded_historian):
+    """U13 regression. 05:55 OFF, 06:00 ON, then ON. Only one transition."""
+    from backend.agent import Agent
+    from backend.settings import Settings
+    from evals.harness.planning import REFERENCE
+    from tests.unit.test_agent import Fake, plan
+
+    dbs, secrets = servers
+    cfg = load_settings().model_dump()
+    cfg["databases"] = dbs
+    cfg["features"]["sql_generator"] = False
+
+    async def scenario():
+        async with open_databases(dbs, secrets) as db:
+            planner = Fake([plan("transitions", ["INV01"], operation="count")])
+            agent = Agent(Settings.model_validate(cfg), db.historian, planner, fixture=True)
+            result = await agent.ask("How many times did INV01 turn ON today from 06:00 to 06:15?", now=REFERENCE)
+            assert result.status == "ok", result.reason
+            assert result.table.rows == ((1,),) and result.verification.reconciled
+            assert [t.statements for t in result.tools if t.tool == "execute_sql"] == [1, 2]
+
+    asyncio.run(scenario())
+
+
+def test_transition_snapshot_does_not_mix_concurrent_commits(servers, seeded_historian, monkeypatch):
+    """Commit between cursor reads. A fresh transaction sees the new row, the pair must not."""
+    from backend.settings import Settings
+    from backend.tools import ToolCall, ToolSession, historian
+
+    dbs, secrets = servers
+    cfg = Settings.model_validate({**load_settings().model_dump(), "databases": dbs})
+    connection = dict(host=dbs.historian.host, port=5451, dbname="postgres", user="fixture_admin", autocommit=True)
+    prior = "SELECT measurement_value FROM lntds_discrete_data WHERE asset_id='TEST_PAIR' AND id=1"
+    main = "SELECT measurement_value FROM lntds_discrete_data WHERE asset_id='TEST_PAIR' AND id=2"
+    call = ToolCall(name="execute_sql", arguments={"sql": main})
+    seen = []
+    original = historian._fetch
+
+    async def interleave(conn, query, budget):
+        result = await original(conn, query, budget)
+        seen.append(conn)
+        if len(seen) == 1:
+            with psycopg.connect(**connection) as admin:
+                admin.execute("UPDATE lntds_discrete_data SET measurement_value=0 WHERE asset_id='TEST_PAIR' AND id=2")
+        return result
+
+    async def scenario():
+        async with open_databases(dbs, secrets) as db:
+            tools = ToolSession(cfg, db.historian, permissions=frozenset({"historian_read"}))
+            pair = await tools.dispatch(call, expected_sql=main, prior_sql=prior)
+            assert pair.prior.rows == ((0,),) and pair.table.rows == ((1,),)
+            assert seen[0] is seen[1]
+            assert [t.attempt for t in tools.evidence] == [1, 2]
+            assert (await tools.dispatch(call)).rows == ((0,),)
+
+    monkeypatch.setattr(historian, "_fetch", interleave)
+    with psycopg.connect(**connection) as admin:
+        admin.execute("INSERT INTO lntds_discrete_data (asset_id,id,measurement_value) "
+                      "VALUES ('TEST_PAIR',1,0),('TEST_PAIR',2,1)")
+        try:
+            asyncio.run(scenario())
+        finally:
+            admin.execute("DELETE FROM lntds_discrete_data WHERE asset_id='TEST_PAIR'")
+
+
+def test_conditional_clarification_api(servers, seeded_historian):
+    """Real scoped session checkpoints, HTTP re-entry and fresh SQL against synthetic samples."""
+    import json
+    from time import perf_counter
+
+    from httpx import ASGITransport, AsyncClient
+
+    from backend.agent import Agent
+    from backend.api import create_app
+    from backend.settings import Settings
+    from backend.tools.memory import PostgresMemory, setup_memory
+    from evals.harness.planning import REFERENCE
+    from tests.fixtures.historian import BASE, INV2
+    from tests.unit.test_agent import Fake, plan
+    from tests.unit.test_recall import model
+
+    dbs, secrets = servers
+    cfg = load_settings().model_dump()
+    cfg["databases"] = dbs
+    cfg["features"].update(sql_generator=False, summarizer=False, usage_logging=False)
+    settings = Settings.model_validate(cfg)
+    with psycopg.connect(host=dbs.memory.host, port=5452, dbname="postgres", user="fixture_admin") as admin:
+        admin.execute("GRANT CREATE ON SCHEMA public TO writer")
+
+    async def scenario():
+        async with open_databases(dbs, secrets) as db:
+            await setup_memory(db)
+            planner = Fake([plan("readings", ["inverter"], "power"), plan("clarify"),
+                            plan("readings", ["INV01"], "active power"),
+                            plan("readings", ["INV02"], "reactive power")])
+            agent = Agent(settings, db.historian, planner, fixture=True, memory=PostgresMemory(settings, secrets),
+                          rewriter=model('{"turn":-1}'))
+            original = agent.ask
+            records = []
+
+            async def capture(*args, **kwargs):
+                start = perf_counter()
+                answer = await original(*args, now=REFERENCE, **kwargs)
+                records.append(dict(status=answer.status, steps=answer.steps, ms=round((perf_counter()-start)*1000, 3),
+                                    calls=[c.purpose for c in answer.calls],
+                                    data_reads=sum(t.tool == "execute_sql" for t in answer.tools)))
+                return answer
+
+            agent.ask = capture
+            app = create_app(agent)
+            options = dict(transport=ASGITransport(app=app), base_url="http://127.0.0.1", headers={"X-DB-Agent": "1"})
+            async with app.router.lifespan_context(app), AsyncClient(**options) as client, AsyncClient(**options) as other:
+                for browser in (client, other):
+                    (await browser.post("/api/session")).raise_for_status()
+
+                async def submit(text, expected, reply_to=None, browser=client):
+                    req = {"question": text}
+                    if reply_to:
+                        req.update(reply_to=reply_to)
+                    job = (await browser.post("/api/queries", json=req)).raise_for_status().json()
+                    async with asyncio.timeout(10):
+                        while job["status"] == "working":
+                            await asyncio.sleep(.01)
+                            job = (await browser.get("/api/queries/" + job["id"])).raise_for_status().json()
+                    assert job["status"] == expected, (job, records)
+                    if expected != "ok":
+                        assert records[-1]["data_reads"] == 0 and "result_id" not in job
+                    return job
+
+                async def current():
+                    return (await client.get("/api/conversation")).raise_for_status().json()["turns"]
+
+                try:
+                    first = await submit("Show power readings of the inverter today from 06:00 to 06:15", "clarification")
+                    asset = first["clarification"]
+                    assert asset["options"] == ["INV01", "INV02"] and asset["stage"] == "ground"
+                    # A fresh session binding must obtain the prompt from storage, without a job reference.
+                    assert (await current())[-1]["clarification"] == asset
+                    await submit("INV02", "rejected", asset["id"], browser=other)
+                    await submit("INV99", "rejected", asset["id"])
+                    signal = (await submit("INV02", "clarification", asset["id"]))["clarification"]
+                    assert signal["slot"] == "signal" and "reactive power" in signal["options"]
+                    assert "SYN_" not in str(signal) and "measurement_id" not in str(signal)
+                    assert "clarification" not in (await current())[0]
+                    await submit("INV01", "rejected", asset["id"])
+                    result = await submit("reactive power", "ok", signal["id"])
+                    assert len(result["rows"]) == 3
+                    assert {tuple(row[1:3]) for row in result["rows"]} == {(INV2, BASE+1)}
+                    assert not records[-1]["calls"] and records[-1]["data_reads"] == 1
+                    await submit("reactive power", "rejected", signal["id"])
+                    missing = await submit("Show active power today from 06:00 to 06:15", "clarification")
+                    assert missing["clarification"]["stage"] == "plan"
+                    second = await submit("INV01", "ok", missing["clarification"]["id"])
+                    assert len(second["rows"]) == 3 and second["rows"][0][2] == BASE
+                    ref = (await submit("Repeat that analysis for yesterday", "clarification"))["clarification"]
+                    assert ref["stage"] == "recall" and len(ref["options"]) == 2
+                    edited = next(label for label in ref["options"] if "INV02" in label)
+                    assert "yesterday" in edited
+                    third = await submit(edited, "ok", ref["id"])
+                    assert len(third["rows"]) == 3 and third["rows"][0][0].startswith("2026-12-27")
+                    assert all(tuple(row[1:3]) == (INV2, BASE+1) for row in third["rows"])
+                    assert not any(t.get("clarification") for t in await current())
+                finally:
+                    for browser in (client, other):
+                        (await browser.delete("/api/session")).raise_for_status()
+                print(json.dumps({"mode": "ASGI + disposable PG17", "real_api_calls": 0, "requests": records}))
     asyncio.run(scenario())

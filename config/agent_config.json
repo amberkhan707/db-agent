@@ -3,6 +3,8 @@
   "max_llm_calls": 8,
   "max_sql_repairs": 3,
   "max_replans": 2,
+  "max_transient_retries": 2,
+  "retry_backoff_ms": 200,
   "csv_max_bytes": 2000000,
   "page_size": 10,
   "result_ttl_minutes": 30,

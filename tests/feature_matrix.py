@@ -36,7 +36,7 @@ async def evaluate():
         if f.summarizer:
             steps.append("summarize")
         if f.memory:
-            steps.insert(0, "recall")
+            steps.insert(1, "recall")
         assert set(agent.workflow.get_graph().nodes) == {START, END, *steps}, flags
         shapes.add(tuple(steps))
 

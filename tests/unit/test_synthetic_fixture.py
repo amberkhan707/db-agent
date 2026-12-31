@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from backend.settings import load_settings
-from dev.seed_historian import BASE, SUPPORT, fixture, seed
+from tests.fixtures.historian import BASE, SUPPORT, fixture, seed
 from evals.harness.tool_safety import transitions
 
 

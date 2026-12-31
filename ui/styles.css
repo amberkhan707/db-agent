@@ -82,6 +82,8 @@ svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColo
   width: fit-content; max-width: 84%; padding: 14px 19px; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .assistant { margin-top: 22px; }
+.clarification { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; border: 0; min-width: 0; }
+.clarification .button { max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
 .assistant h2 { font-weight: 650; font-size: 15px; color: #0a488d; margin-bottom: 10px; }
 .assistant h2 svg { width: 29px; height: 29px; border-radius: 8px; background: var(--wash); padding: 5px; }
 .answer, .progress { line-height: 1.65; margin-bottom: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }

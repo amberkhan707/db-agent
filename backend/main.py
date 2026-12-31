@@ -28,15 +28,33 @@ async def check_databases(settings: Settings, secrets: Secrets) -> None:
 
 
 def check_llm(settings: Settings, secrets: Secrets, purpose: Purpose) -> dict:
+    from backend.agent.routing import RouteDecision
     from backend.llm.client import measured_call
     from backend.llm.provider import build_llm_client
+    from backend.settings import parse_json
+    from backend.util.recall import Reference
 
     if purpose in ("sql_generator", "summarizer") and not getattr(settings.active, purpose):
         raise ConfigurationError(f"{purpose} is disabled")
+    if purpose == "recall" and not settings.active.followups:
+        raise ConfigurationError("Follow-ups are disabled")
     profile = settings.llm.select(purpose)
-    client = build_llm_client(profile, secrets.api_key(purpose))
-    reply, metrics = measured_call(client, profile, "Reply with exactly OK.", "Connectivity check.")
-    passed = reply.text.strip() == "OK" and reply.finish_reason in (None, "stop")
+    key_role = "planner" if purpose in {"route", "recall"} else purpose
+    key = None if profile.provider == "local" else secrets.api_key(key_role)
+    if purpose == "route":
+        client = build_llm_client(profile, key, schema=RouteDecision)
+        prompt = 'Return exactly {"route":"database"}.'
+    else:
+        client = build_llm_client(profile, key)
+        prompt = 'Return exactly {"turn":1}.' if purpose == "recall" else "Reply with exactly OK."
+    reply, metrics = measured_call(client, profile, prompt, "Connectivity check.")
+    if purpose == "route":
+        correct = RouteDecision.model_validate(parse_json(reply.text)).route == "database"
+    elif purpose == "recall":
+        correct = Reference.model_validate(parse_json(reply.text)).turn == 1
+    else:
+        correct = reply.text.strip() == "OK"
+    passed = correct and reply.finish_reason in (None, "stop")
     return {"status": "pass" if passed else "unexpected_reply", "purpose": purpose, **asdict(metrics)}
 
 
@@ -46,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--features", action="store_true", help="List effective switches, workflow nodes and tools")
     parser.add_argument("--feature-enabled", choices=Features.model_fields, help="Exit successfully if enabled")
     parser.add_argument("--check-db", action="store_true", help="Connect to enabled database servers")
-    parser.add_argument("--check-llm", choices=["planner", "sql_generator", "summarizer"],
+    parser.add_argument("--check-llm", choices=["planner", "sql_generator", "summarizer", "route", "recall"],
                         help="Make one real model call with a fixed, non-business prompt")
     args = parser.parse_args(argv)
     try:
@@ -66,6 +84,8 @@ def main(argv: list[str] | None = None) -> int:
         from backend.tools.registry import active_tools
 
         report.update(features=settings.active.model_dump(), nodes=active_nodes(settings.active),
+                      route_mode=settings.llm.route.mode,
+                      recall_mode=settings.llm.recall.mode if settings.active.followups else "disabled",
                       tools=list(active_tools(settings)))
     # Never print connection strings, user identifiers, secrets, raw SDK errors or model text.
     logging.getLogger("psycopg.pool").setLevel(logging.ERROR)

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-import re
 from time import perf_counter
 from typing import TYPE_CHECKING, Literal, TypedDict
 
@@ -11,20 +10,29 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 from langgraph.types import Command
 
-from backend.agent.followup import anchor_date, resolve_followup
+from backend.agent.clarification import (
+    Resume, plan_ambiguity, plan_choices, plan_prompt, reference_prompt, resume, safe_question,
+)
+from backend.agent.followup import resolve_context, search_text
 from backend.agent.grounding import Grounder
-from backend.agent.plan import Clarify, InvalidPlan, Plan, SQLReply, check_plan, is_direct_sql
+from backend.agent.plan import Clarify, InvalidPlan, Plan, SQLReply, check_plan, is_direct_sql, time_window
 from backend.agent.prompts import PLANNER, SQL_GENERATOR
 from backend.agent.queries import Grounding, UnreliableResult
+from backend.agent.reconciliation import needs_totals
+from backend.agent.recovery import Recovery, RetryPolicy, failure_message
 from backend.agent.results import ResultPage, ResultTooWide, inline_preview
+from backend.agent.routing import OUT_OF_SCOPE, RESTRICTED_REPLY, WELCOME, classify
 from backend.agent.summary import Summary, summarize
-from backend.agent.verification import Verification, verify_result
+from backend.agent.verification import Review, Verification, verify_result
 from backend.llm.client import Attempt, InferenceStopped, ModelSession
-from backend.settings import Features, Identifier, StrictModel
+from backend.settings import Features
 from backend.tools import ToolCall, ToolError, ToolSession
 from backend.tools.historian import TableResult
-from backend.tools.memory_contract import SessionAccess, Turn
-from backend.tools.session import ToolTrace
+from backend.tools.memory_contract import MemoryResult, SessionAccess, Turn
+from backend.tools.session import CheckedRead, ToolTrace
+from backend.util.clarification import Pending, ReplyId
+from backend.util.followup import NEED, anchor_date, context_summary, simple_edit
+from backend.util.question import RESTRICTED, without_greeting
 
 if TYPE_CHECKING:
     from backend.agent.service import Agent
@@ -32,19 +40,14 @@ if TYPE_CHECKING:
 
 class State(TypedDict, total=False):
     question: str
+    followup: bool
+    context_summary: str
     sources: tuple[str, ...]
     terms: tuple[str, ...]
     plan: Plan
     grounded: Grounding
     candidate: str
     error: str
-
-
-class Recovery(StrictModel):
-    """Internal audit entry. Never used to route a request."""
-    stage: Literal["plan", "sql", "result", "summary"]
-    action: Literal["replan", "repair_sql", "stop", "fallback"]
-    reason: Identifier
 
 
 @dataclass(frozen=True, repr=False)
@@ -68,10 +71,13 @@ class Answer:
     revision: int | None = None
     verification: Verification | None = None
     recoveries: tuple[Recovery, ...] = ()
+    clarification: Pending | None = field(default=None, repr=False)
 
     def public(self) -> dict:
         """Only the preview, download reference and user-facing facts leave the backend."""
         output = {"status": self.status, "message": self.message, "assumptions": self.assumptions}
+        if self.clarification:
+            output["clarification"] = self.clarification.public()
         if self.preview:
             output.update(self.preview.model_dump(mode="json", exclude_none=self.preview.result_id is None))
         if self.summary:
@@ -87,6 +93,11 @@ class _Run:
         self.config = agent.settings
         self.features = agent.features
         self.now = now
+        self.requested_at = now
+        self.reply_to: ReplyId | None = None
+        self.paused: Pending | None = None
+        self.resumed: Resume | None = None
+        self.loaded_revision: int | None = None
         self.progress = progress
         self.owner = owner
         self.preview = self.summary = None
@@ -104,6 +115,7 @@ class _Run:
         self.result = self.grounding = self.sql = None
         self.verification: Verification | None = None
         self.recoveries: list[Recovery] = []
+        self.transient = RetryPolicy(self.config.agent, self.features.recovery, self.recoveries)
         self.replans = self.repairs = 0
 
     def trace(self, step: str) -> None:
@@ -116,16 +128,111 @@ class _Run:
         return Command(goto=END)
 
     async def tool(self, name, **arguments):
-        return await self.session.dispatch(ToolCall(name=name, arguments=arguments))
+        call = ToolCall(name=name, arguments=arguments)
+        if name in {"resolve_asset", "resolve_measurement"}:
+            return await self.transient.run("ground", lambda: self.session.dispatch(call),
+                                            lambda: self.session.can_attempt(name))
+        return await self.session.dispatch(call)
+
+    async def route(self, state):
+        raw = state["question"]
+        if self.reply_to:
+            if not self.memory or not self.features.followups or not safe_question(raw):
+                return self.invalid_reply()
+            return Command(goto="recall", update={"followup": True})
+        route = await classify(raw, self.models, self.agent.knowledge)
+        if route == "restricted":
+            return self.done("unsupported", RESTRICTED_REPLY, "restricted")
+        if route == "unrelated":
+            return self.done("unsupported", OUT_OF_SCOPE, "out_of_scope")
+        if route == "greeting":
+            if getattr(self.memory, "browser_scope", None):
+                # Bind the save to a session revision without reading old messages.
+                await self.tool("manage_memory", action="check")
+                self.effective = raw
+            return self.done("greeting", WELCOME, "greeting")
+
+        question = without_greeting(raw)
+        followup = route == "followup"
+        if followup and not (self.memory and self.features.followups):
+            raise Clarify(NEED)
+        if self.memory:
+            return Command(goto="recall", update={"question": question, "followup": followup})
+        return self.continue_query(question)
 
     async def recall(self, state):
-        loaded = await self.tool("manage_memory", action="load")
-        previous = loaded.turns[-1] if self.features.followups and loaded.turns else None
-        resolved = resolve_followup(state["question"], previous)
-        if resolved.inherited:
-            self.notes.append("Using the previous question in this session. Reading the historian again.")
-        self.effective, self.replay = resolved.question, resolved.replay_sql
-        return Command(goto="route", update={"question": self.effective})
+        question = state["question"]
+        query = search_text(question, confirmed_followup=True) if state["followup"] and not self.reply_to else None
+        loaded = await self.tool("manage_memory", action="load", question=query)
+        self.loaded_revision = loaded.revision
+        if not state["followup"]:
+            return self.continue_query(question)
+        latest = loaded.turns[-1] if loaded.turns else None
+        if self.reply_to or (latest and latest.clarification and simple_edit(question)[0]):
+            return self.resume_reply(loaded, question)
+        if not loaded.turns:
+            raise Clarify(NEED)
+        if query and (tie := reference_prompt(question, loaded.turns, tied_only=True)):
+            self.effective = question
+            raise tie
+        try:
+            resolved = await resolve_context(question, loaded.turns, self.models, confirmed_followup=True)
+            if not resolved.inherited:
+                raise Clarify(NEED)
+        except Clarify:
+            prompt = reference_prompt(question, loaded.turns)
+            if prompt:
+                self.effective = question
+                raise prompt from None
+            raise
+        self.notes.append("Using a previous question in this session. Reading the historian again.")
+        self.replay = resolved.replay_sql
+        return self.continue_query(resolved.question, context_summary(loaded.turns))
+
+    def invalid_reply(self):
+        return self.done("rejected", "Check the latest clarification in this chat or ask a new question.",
+                         "invalid_clarification")
+
+    def resume_reply(self, loaded: MemoryResult, question: str):
+        previous = loaded.turns[-1] if loaded.turns else None
+        pending = previous.clarification if previous else None
+        if (not pending or pending.revision != loaded.revision
+                or (self.reply_to and pending.id != self.reply_to)):
+            return self.invalid_reply()
+        try:
+            self.resumed = resume(previous, question)
+            self.requested_at = datetime.fromisoformat(pending.requested_at)
+            rules = self.agent.knowledge.dictionary.rules
+            if pending.slot in {"time", "limit"}:
+                time_window(self.resumed.question, self.requested_at, rules)
+            elif self.resumed.choice and pending.intent not in {"assets", "snapshot"}:
+                if (time_window(self.resumed.question, self.requested_at, rules)
+                        != time_window(previous.effective, self.requested_at, rules)):
+                    return self.invalid_reply()
+        except (ValueError, Clarify):
+            return self.invalid_reply()
+        self.plan_context = self.resumed.plan
+        return self.continue_query(self.resumed.question)
+
+    def continue_query(self, question: str, context: str = ""):
+        """Dispatch the effective question once, without running the classifier again."""
+        self.effective = question
+        update = {"question": question, "context_summary": context}
+        if is_direct_sql(question):
+            return Command(goto="validate_sql", update={**update, "candidate": question})
+        if RESTRICTED.search(question):
+            return self.done("unsupported", RESTRICTED_REPLY, "restricted")
+        if "planner" not in self.agent.clients:
+            return self.done("unsupported", "Only direct SQL is available.", "planner_unavailable")
+        if not self.features.retrieval:
+            sources = tuple(self.agent.knowledge.catalog.tables)
+            return self.after_retrieval({**update, "sources": sources, "terms": ()})
+        return Command(goto="retrieve", update=update)
+
+    def after_retrieval(self, update):
+        if self.resumed and self.resumed.plan:
+            return Command(goto="ground", update={**update, "plan": self.resumed.plan})
+        return Command(goto="plan", update=update)
 
     async def remember(self, original: str):
         direct = self.sql is not None and self.grounding is None
@@ -138,32 +245,15 @@ class _Run:
             effective="SQL query" if direct else effective,
             signal=plan.signal if plan else None, assets=plan.assets if plan else [],
             status=self.status, message=self.message, sql=self.sql, direct=direct,
-            date_ist=self.now.date().isoformat())
+            date_ist=self.now.date().isoformat(), clarification=self.paused)
         self.revision = (await self.tool("manage_memory", action="save")).revision
-
-    async def route(self, state):
-        q = state["question"]
-        if re.fullmatch(r"(?:hi|hello|hey|thanks|thank you|good (?:morning|evening|afternoon))[ !.]*", q, re.I):
-            return self.done("greeting", "Hello! What would you like to check in the historian?", "greeting")
-        if is_direct_sql(q):
-            return Command(goto="validate_sql", update={"candidate": q})
-        if not self.features.memory:
-            resolve_followup(q, None)  # Ask for a full question on "again" or a bare slot.
-        if re.search(r"(?i)\b(?:passwords?|secrets?|api keys?|credentials?|connection strings?)\b", q):
-            return self.done("unsupported", "I can only help with approved historian data.", "restricted")
-        if "planner" not in self.agent.clients:
-            return self.done("unsupported", "Only direct SQL is available.", "planner_unavailable")
-        if not self.features.retrieval:
-            sources = tuple(self.agent.knowledge.catalog.tables)
-            return Command(goto="plan", update={"sources": sources, "terms": ()})
-        return Command(goto="retrieve")
 
     async def retrieve(self, state):
         question = " ".join(state["question"].split())
         context = await self.tool("search_schema", question=question)
         if context.status == "no_match":
-            return self.done("unsupported", "Please ask about historian assets, readings, alarms or events.", "out_of_scope")
-        return Command(goto="plan", update={
+            return self.done("unsupported", OUT_OF_SCOPE, "out_of_scope")
+        return self.after_retrieval({
             "sources": tuple(hit.table for hit in context.tables),
             "terms": tuple(term.name for term in context.terms),
         })
@@ -194,11 +284,12 @@ class _Run:
         return Command(goto="generate", update={"error": reason, "candidate": ""})
 
     async def plan(self, state):
+        plan_ambiguity(state["question"])
         payload = {"question": state["question"], "sources": state["sources"],
                    "terms": state["terms"], "previous_error": state.get("error")}
         try:
-            plan = await self.models.request("planner", PLANNER, payload, Plan)
-            self.plan_context = plan
+            plan = await self.transient.run("plan", lambda: self.models.request("planner", PLANNER, payload, Plan),
+                                            lambda: not self.models.exhausted)
             check_plan(plan, state["question"])
         except (ValueError, RecursionError) as exc:
             code = str(exc) if isinstance(exc, InvalidPlan) else "invalid_plan_json"
@@ -206,12 +297,13 @@ class _Run:
         if plan.intent == "unsupported":
             return self.done("unsupported", "I can only retrieve approved historian data.", "unsupported")
         if plan.intent == "clarify":
-            raise Clarify("Which asset, measurement or time range should I use?")
+            raise plan_prompt(state["question"])
+        self.plan_context = plan
         return Command(goto="ground", update={"plan": plan, "error": ""})
 
     async def ground(self, state: State):
-        resolver = Grounder(self.agent.knowledge.dictionary.rules, self.now, self.agent.fixture,
-                            self.tool, self.notes)
+        resolver = Grounder(self.agent.knowledge.dictionary.rules, self.requested_at, self.agent.fixture,
+                            self.tool, self.notes, self.resumed.choice if self.resumed else None)
         self.grounding = await resolver.resolve(state["plan"], state["question"], state["sources"])
         if self.replay or not self.features.sql_generator:
             sql = self.replay or self.grounding.read.reference()
@@ -221,7 +313,9 @@ class _Run:
     async def generate(self, state):
         payload = {"read": state["grounded"].read.prompt(), "previous_error": state.get("error")}
         try:
-            proposal = await self.models.request("sql_generator", SQL_GENERATOR, payload, SQLReply)
+            proposal = await self.transient.run(
+                "sql", lambda: self.models.request("sql_generator", SQL_GENERATOR, payload, SQLReply),
+                lambda: not self.models.exhausted)
         except (ValueError, RecursionError):
             return self.retry("sql", "invalid_sql_json")
         return Command(goto="validate_sql", update={"candidate": proposal.sql})
@@ -242,17 +336,25 @@ class _Run:
 
     async def execute(self, state):
         g = state.get("grounded")
-        prior = None
-        if g and g.prior:
-            prior = await self.tool("execute_sql", sql=g.prior.reference())
         self.sql = state["candidate"]
-        table = await self.session.dispatch(ToolCall(name="execute_sql", arguments={"sql": self.sql}),
-                                            expected_sql=g.read.reference() if g else None)
+        call = ToolCall(name="execute_sql", arguments={"sql": self.sql})
+        expected = g.read.reference() if g else None
+        prior_sql = g.prior.reference() if g and g.prior else None
+        result = await self.transient.run(
+            "execute",
+            lambda: self.session.dispatch(call, expected_sql=expected, reconcile=needs_totals(g), prior_sql=prior_sql),
+            lambda: self.session.can_attempt("execute_sql", 2 if prior_sql else 1))
+        if isinstance(result, CheckedRead):
+            table, control, prior = result.table, result.control, result.prior
+        else:
+            table, control, prior = result, None, None
+        review = Review(state["question"], self.now, self.agent.knowledge.dictionary.rules,
+                        self.agent.fixture, control, self.notes)
         # Keep raw rows local. Only a verified result can reach publish.
         started = perf_counter()
         try:
             self.result = verify_result(g, table, prior, self.agent.knowledge.catalog,
-                                        self.config.tools.execute_sql.max_read_bytes)
+                                        self.config.tools.execute_sql.max_read_bytes, review=review)
         except UnreliableResult as exc:
             self.verification = Verification(outcome="rejected", reason=str(exc),
                                              elapsed_ms=round((perf_counter()-started)*1000, 3))
@@ -260,6 +362,7 @@ class _Run:
             raise
         self.verification = Verification(
             outcome="grounded" if g else "structure_only", reason="read_contract" if g else "direct_sql",
+            reconciled=review.reconciled,
             elapsed_ms=round((perf_counter()-started)*1000, 3))
         return Command(goto="publish")
 
@@ -292,6 +395,8 @@ class _Run:
         return Command(goto="summarize")
 
     async def summarize(self, state):
+        if context := state.get("context_summary"):
+            self.notes.append(f"Earlier requests in this chat included {context}.")
         self.summary = await summarize(self.result, self.grounding, self.models, recover=self.features.recovery)
         if self.summary is None:
             return self.done("ok", "Query completed. Summary unavailable.", "summary_unavailable")
@@ -299,7 +404,20 @@ class _Run:
             self.recoveries.append(Recovery(stage="summary", action="fallback", reason=self.summary.reason))
         return self.done("ok", "Query completed.", "completed")
 
-    async def invoke(self, question: str) -> Answer:
+    def pause(self, exc: Clarify):
+        self.done("clarification", str(exc), "needs_clarification")
+        stage = self.steps[-1]
+        if (not exc.slot or not self.effective or self.loaded_revision is None or not self.features.followups
+                or stage not in {"recall", "plan", "ground"} or not safe_question(self.effective)):
+            return
+        choices = plan_choices(self.effective, exc) if stage == "plan" else exc.choices
+        self.paused = Pending(stage=stage, slot=exc.slot, revision=self.loaded_revision + 1,
+                              requested_at=self.requested_at.isoformat(), choices=list(choices),
+                              intent=self.plan_context.intent if stage == "ground" else None,
+                              asset_index=exc.asset_index)
+
+    async def invoke(self, question: str, *, reply_to: ReplyId | None = None) -> Answer:
+        self.reply_to = reply_to
         # Each SQL retry can visit generate and validate_sql.
         limit = 12 + 2 * self.config.agent.max_llm_calls
         try:
@@ -307,13 +425,9 @@ class _Run:
                 {"question": question}, context=self, config={"recursion_limit": limit}
             )
         except Clarify as exc:
-            self.done("clarification", str(exc), "needs_clarification")
+            self.pause(exc)
         except (InferenceStopped, ToolError, UnreliableResult) as exc:
-            message = {"session_idle": "Session locked after inactivity. Resume it explicitly or start a new session.",
-                       "session_unavailable": "Session unavailable or expired. Start a new session.",
-                       "disabled": "A tool needed for this question is disabled.",
-                       "memory_unavailable": "Session memory is unavailable. Please try again later."}
-            self.done("failed", message.get(str(exc), "I couldn't verify a reliable result. Try a narrower request."), str(exc))
+            self.done("failed", failure_message(str(exc)), str(exc))
         await self.save_if_needed(question)
         return Answer(
             status=self.status, message=self.message, reason=self.reason, assumptions=tuple(self.notes),
@@ -321,6 +435,7 @@ class _Run:
             calls=tuple(self.models.calls), tools=self.session.evidence, steps=tuple(self.steps),
             replans=self.replans, repairs=self.repairs, grounding=self.grounding, sql=self.sql,
             revision=self.revision, verification=self.verification, recoveries=tuple(self.recoveries),
+            clarification=self.paused if self.revision is not None else None,
         )
 
     async def save_if_needed(self, question: str) -> None:
@@ -343,7 +458,7 @@ class _Run:
 
 
 GRAPH_NODES = (
-    "recall", "route", "retrieve", "plan", "ground", "generate",
+    "route", "recall", "retrieve", "plan", "ground", "generate",
     "validate_sql", "execute", "publish", "summarize",
 )
 
@@ -358,9 +473,6 @@ def _build_workflow(features: Features):
     """Compile once per Agent. Only the current request supplies the node implementations."""
     graph = StateGraph(State, context_schema=_Run)
 
-    async def entry(state: State, runtime: Runtime[_Run]) -> Literal["recall", "route"]:
-        return "recall" if runtime.context.memory else "route"
-
     def node(name: str):
         async def traced(state: State, runtime: Runtime[_Run]):
             run = runtime.context
@@ -370,8 +482,5 @@ def _build_workflow(features: Features):
 
     for name in active_nodes(features):
         graph.add_node(name, node(name))
-    if features.memory:
-        graph.add_conditional_edges(START, entry)
-    else:
-        graph.add_edge(START, "route")
+    graph.add_edge(START, "route")
     return graph.compile()

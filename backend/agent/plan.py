@@ -11,27 +11,12 @@ from pydantic import Field, model_validator
 from backend.agent.prompts import PLANNER, SQL_GENERATOR
 from backend.database.catalog import Rules
 from backend.settings import StrictModel, Text
-
-ASSET_PATTERN = r"(?:inv(?:ert[eo]r)?|statcom)[ _-]?\d+"
-_SQL_START = re.compile(
-    r"^(?:select|with|insert|delete|update|drop|alter|truncate|create|copy|grant|call)\b", re.I
-)
-
-
-def is_direct_sql(question: str) -> bool:
-    """Routing and private job labels only. ToolSession decides if SQL may run."""
-    return bool(_SQL_START.match(question))
-
-
-def normalize_question(question: str) -> str:
-    if type(question) is not str or not question.strip() or len(question) > 2048 or "\x00" in question:
-        raise ValueError("Enter a question of 1 to 2048 characters.")
-    return question.strip()
+from backend.util.clarification import ReadIntent
+from backend.util.question import ASSET_PATTERN, Clarify, is_direct_sql, normalize_question, operation
 
 
 class Plan(StrictModel):
-    intent: Literal["assets", "status", "alarms", "events", "readings", "compare", "transitions",
-                    "setpoint", "snapshot", "clarify", "unsupported"]
+    intent: ReadIntent | Literal["clarify", "unsupported"]
     assets: list[Annotated[Text, Field(max_length=64)]] = Field(max_length=2)
     signal: Annotated[Text, Field(max_length=128)] | None
     operation: Literal["raw", "count", "avg", "min", "max", "sum"]
@@ -59,10 +44,6 @@ class SQLReply(StrictModel):
     sql: str = Field(min_length=1, max_length=16384)
 
 
-class Clarify(Exception):
-    """Only fixed English questions, never model text or database errors."""
-
-
 class InvalidPlan(ValueError):
     """A short reason code for bounded replanning."""
 
@@ -73,15 +54,6 @@ class Window:
     end: datetime
     assumed_today: bool
     last_n: int | None = None
-
-
-def operation(question: str) -> str:
-    words = {"count": r"how many|number of|count", "avg": r"avg|average|mean",
-             "sum": r"sum", "min": r"min|minimum|lowest", "max": r"max|maximum|highest"}
-    found = [op for op, pattern in words.items() if re.search(rf"\b(?:{pattern})\b", question, re.I)]
-    if len(found) > 1:
-        raise Clarify("Which single aggregation would you like?")
-    return found[0] if found else "raw"
 
 
 def _check_scope(plan: Plan, q: str) -> None:
@@ -141,6 +113,9 @@ def check_plan(plan: Plan, question: str) -> None:
         raise Clarify("I can retrieve recorded data. Which readings or aggregation would you like?")
     if re.search(r"\b(?:notification|alert|acknowledged|cleared|alarm definition|configuration)\w*\b", q):
         raise Clarify("Do you want alarm trigger occurrences? Notifications and definitions are separate records.")
+    if re.search(r"\b(?:(?:good|bad|valid|invalid|high|low)[ -]quality|"
+                 r"quality(?: code)?\s*(?:is\s+|=+\s*)?(?:good|bad|\d+))\b", q):
+        raise Clarify("Quality filtering is unconfirmed. Would you like readings with their recorded quality codes?")
     if re.search(r"\b(?:switch(?:ed)?|turn(?:ed)?|went|was) off\b|\bon[- ]to[- ]off\b", q):
         raise Clarify("I can count OFF to ON changes. Do you want those or the raw discrete readings?")
     _check_scope(plan, q)
@@ -153,15 +128,18 @@ def check_plan(plan: Plan, question: str) -> None:
     if plan.intent == "assets" and re.search(r"\b(?:virtual|inverters?|statcom|physical)\b", q):
         raise Clarify("Would you like the complete inventory with locations and virtual asset flags?")
     if plan.intent in {"readings", "compare"}:
-        signals = re.findall(r"\b(?:active|real|reactive) power(?: set ?point)?\b", q)
-        if len(set(signals)) > 1 or (signals and plan.signal and plan.signal.casefold() not in signals):
+        signals = re.findall(r"\b(?:(?:active|real|reactive) power(?: set ?point)?|voltage|frequency)\b", q)
+        if len(set(signals)) > 1 or (signals and plan.signal and not re.search(
+                rf"\b{re.escape(signals[0])}\b", plan.signal.casefold())):
             raise InvalidPlan("signal_mismatch")
-        if not plan.signal and (signals or plan.intent == "compare" or plan.operation not in {"raw", "count"}):
-            raise Clarify("Which measurement should I use, for example active power or reactive power?")
+        if signals and not plan.signal:
+            raise InvalidPlan("missing_signal_mention")
+        if not plan.signal and (plan.intent == "compare" or plan.operation not in {"raw", "count"}):
+            raise Clarify("Which measurement should I use, for example active power or reactive power?", slot="signal")
         if not plan.signal and not re.search(r"\b(?:analog|analogue|discrete)\b", q):
-            raise Clarify("Which measurement or data type should I retrieve?")
+            raise Clarify("Which measurement or data type should I retrieve?", slot="signal")
     if plan.intent in {"status", "readings", "transitions", "setpoint"} and not plan.assets:
-        raise Clarify("Which asset should I use? Please give its name or alias.")
+        raise Clarify("Which asset should I use? Please give its name or alias.", slot="asset")
     if plan.intent == "assets" and plan.assets:
         raise Clarify("Would you like the full asset inventory or readings for one asset?")
     if plan.intent == "setpoint":
@@ -196,7 +174,7 @@ def time_window(question: str, now: datetime, rules: Rules) -> Window:
     ):
         raise Clarify(invalid)
     if n is not None and not 1 <= n <= 10000:
-        raise Clarify("How many recent timestamps do you want, from 1 to 10000?")
+        raise Clarify("How many recent timestamps do you want, from 1 to 10000?", slot="limit")
     if relative:
         if dates or not 1 <= int(relative[1]) <= 86400:
             raise Clarify(invalid)

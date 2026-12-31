@@ -75,7 +75,7 @@ async def run(args):
         if args.history:
             print(json.dumps(await agent.history(key), indent=2, ensure_ascii=False))
             return 0
-    answer = await agent.ask(args.question, session=key,
+    answer = await agent.ask(args.question, session=key, reply_to=getattr(args, "reply_to", None),
                              progress=lambda stage: print(stage, file=sys.stderr, flush=True))
     output = answer.public()
     if answer.preview and answer.preview.result_id:
@@ -103,6 +103,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("question", nargs="?")
     parser.add_argument("--session-file", type=Path, help="Private session key file, never printed")
+    parser.add_argument("--reply-to", help="Answer the current clarification by its ID in the same session")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--new-session", action="store_true", help="Create a session in a new private key file")
     action.add_argument("--history", action="store_true", help="Show up to 100 recent saved turns without SQL or rows")
@@ -119,6 +120,8 @@ if __name__ == "__main__":
     parser.add_argument("--no-summary", action="store_true", help="Skip the model and use local facts only")
     logging.getLogger("psycopg.pool").setLevel(logging.ERROR)
     args = parser.parse_args()
+    if args.reply_to is not None and (not args.session_file or not args.question or args.new_session):
+        parser.error("Use --reply-to with an existing --session-file and a reply.")
     if (args.new_session or args.resume or args.history or args.clear_session) and not args.session_file:
         parser.error("Specify --session-file for session commands.")
     maintenance = args.setup_memory

@@ -42,7 +42,7 @@ export const chatApi = {
   resume: () => request('/api/session/resume', 'POST'),
   clear: () => request('/api/session', 'DELETE'),
   select: id => request('/api/sessions/' + encodeURIComponent(id) + '/select', 'POST'),
-  submit: question => request('/api/queries', 'POST', {question}),
+  submit: (question, replyTo) => request('/api/queries', 'POST', {question, reply_to: replyTo}),
   status: id => request(queryPath(id)),
   cancel: id => request(queryPath(id) + '/cancel', 'POST'),
 };

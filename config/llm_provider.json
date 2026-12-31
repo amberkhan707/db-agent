@@ -1,4 +1,36 @@
 {
+  "route": {
+    "mode": "local",
+    "local": {
+      "description": "Classify the current message before reading any chat history.",
+      "provider": "local",
+      "model": "llama3.2:3b",
+      "base_url": "http://127.0.0.1:11434/v1",
+      "temperature": 0.0,
+      "context_window": 8192,
+      "max_input_tokens": 7808,
+      "max_output_tokens": 64,
+      "timeout_seconds": 20,
+      "input_usd_per_million": 0.0,
+      "output_usd_per_million": 0.0
+    }
+  },
+  "recall": {
+    "mode": "local",
+    "local": {
+      "description": "Resolve references to prior questions using a local OpenAI-compatible GGUF server.",
+      "provider": "local",
+      "model": "llama3.2:3b",
+      "base_url": "http://127.0.0.1:11434/v1",
+      "temperature": 0.0,
+      "context_window": 8192,
+      "max_input_tokens": 7808,
+      "max_output_tokens": 192,
+      "timeout_seconds": 30,
+      "input_usd_per_million": 0.0,
+      "output_usd_per_million": 0.0
+    }
+  },
   "planner": {
     "description": "Understand intent, resolve ambiguity and plan the request.",
     "provider": "openai",

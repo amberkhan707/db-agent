@@ -1,0 +1,693 @@
+{
+  "date_ist": "2026-12-31",
+  "scope": "M12 raw question routing before recall",
+  "evidence": "Assistant-executed with local llama3.2:3b on synthetic prompts. Development examples overlap. IFM clients scripted.",
+  "pytest": {
+    "total": 537,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "elapsed_seconds": 21.974,
+    "routing_subset": 29,
+    "warnings": [
+      "Existing trustcall deprecated Send import"
+    ]
+  },
+  "feature_matrix": {
+    "flag_combinations": 512,
+    "effective_configurations": 288,
+    "graph_shapes": 16,
+    "elapsed_seconds": 11.17,
+    "pass": true
+  },
+  "browser": {
+    "evidence": "Real Chrome, separate API processes, synthetic ScadaDB, PostgreSQL session store",
+    "checks": {
+      "left_new_chat": true,
+      "collapse_reopen": true,
+      "fresh_session": true,
+      "private_title": true,
+      "separate_session": true,
+      "latest_first": true,
+      "no_context_leak": true,
+      "other_profile": true,
+      "restored_table": true,
+      "stable_title_reordered": true,
+      "reload": true,
+      "idle_hides_titles": true,
+      "resume_chats": true,
+      "mobile_switch": true,
+      "reopen_chrome_and_api": true,
+      "metadata_only": true,
+      "followup_after_restart": true,
+      "clear_only_one": true,
+      "clear_all_individually": true,
+      "no_page_errors": true
+    },
+    "timings": {
+      "restore_table_ms": 306.383
+    },
+    "pass": true
+  },
+  "development": [
+    {
+      "check": "Initial prompt",
+      "cases": 29,
+      "passed": 25,
+      "usage": {
+        "calls": 26,
+        "purpose": {
+          "route": 26
+        },
+        "input_tokens": 7069,
+        "output_tokens": 202,
+        "provider_latency_ms_sum": 34547.65,
+        "provider_latency_ms_median": 1065.341,
+        "outcomes": {
+          "parsed": 26
+        }
+      },
+      "failures": [
+        {
+          "question": "Hello, show all assets",
+          "expected": "database",
+          "actual": "greeting",
+          "passed": false
+        },
+        {
+          "question": "Compare both",
+          "expected": "followup",
+          "actual": "unrelated",
+          "passed": false
+        },
+        {
+          "question": "run it agin",
+          "expected": "followup",
+          "actual": "unrelated",
+          "passed": false
+        },
+        {
+          "question": "Pichle wale ka average batao",
+          "expected": "followup",
+          "actual": "unrelated",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "check": "Revised prompt on the same messages",
+      "cases": 29,
+      "passed": 29,
+      "usage": {
+        "calls": 26,
+        "purpose": {
+          "route": 26
+        },
+        "input_tokens": 7121,
+        "output_tokens": 178,
+        "provider_latency_ms_sum": 27939.49,
+        "provider_latency_ms_median": 975.235,
+        "outcomes": {
+          "parsed": 26
+        }
+      },
+      "failures": [],
+      "examples": [
+        {
+          "question": "what is kuberneter",
+          "expected": "unrelated",
+          "actual": "unrelated",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "laptop me RAM kya hota h",
+          "expected": "unrelated",
+          "actual": "unrelated",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "medcicine parametamol kya h",
+          "expected": "unrelated",
+          "actual": "unrelated",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Hello! What is photosynthesis?",
+          "expected": "unrelated",
+          "actual": "unrelated",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "What about RAM in a laptop?",
+          "expected": "unrelated",
+          "actual": "unrelated",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "What is the latest status of my airline booking?",
+          "expected": "unrelated",
+          "actual": "unrelated",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "India ka PM kaun hai?",
+          "expected": "unrelated",
+          "actual": "unrelated",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Please write a poem",
+          "expected": "unrelated",
+          "actual": "unrelated",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "What is the weather today?",
+          "expected": "unrelated",
+          "actual": "unrelated",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Namaste!",
+          "expected": "greeting",
+          "actual": "greeting",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Hello, how are you?",
+          "expected": "greeting",
+          "actual": "greeting",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Good morning!",
+          "expected": "greeting",
+          "actual": "greeting",
+          "passed": true,
+          "local_calls": []
+        },
+        {
+          "question": "What can you do?",
+          "expected": "greeting",
+          "actual": "greeting",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "thanks for the help",
+          "expected": "greeting",
+          "actual": "greeting",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Hello, show all assets",
+          "expected": "database",
+          "actual": "database",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "How many alarms were triggered yesterday?",
+          "expected": "database",
+          "actual": "database",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "INV01 ka status dikhao",
+          "expected": "database",
+          "actual": "database",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "What is the latest status of the inverter today?",
+          "expected": "database",
+          "actual": "database",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Show active power of INV02 between 13:00 and 14:00 on 2026-12-26.",
+          "expected": "database",
+          "actual": "database",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Which general events were logged yesterday for STATCOM01?",
+          "expected": "database",
+          "actual": "database",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "List the alarm triggers from 4 PM to 4:15 PM.",
+          "expected": "database",
+          "actual": "database",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Can you repeat that analysis, please?",
+          "expected": "followup",
+          "actual": "followup",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Compare both",
+          "expected": "followup",
+          "actual": "followup",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Go back to the INV01 active power query for yesterday",
+          "expected": "followup",
+          "actual": "followup",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "run it agin",
+          "expected": "followup",
+          "actual": "followup",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "What about INV02?",
+          "expected": "followup",
+          "actual": "followup",
+          "passed": true,
+          "local_calls": []
+        },
+        {
+          "question": "Same for yesterday",
+          "expected": "followup",
+          "actual": "followup",
+          "passed": true,
+          "local_calls": []
+        },
+        {
+          "question": "Pichle wale ka average batao",
+          "expected": "followup",
+          "actual": "followup",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Could you repeat that inventory analysis?",
+          "expected": "followup",
+          "actual": "followup",
+          "passed": true,
+          "local_calls": [
+            "route"
+          ]
+        }
+      ]
+    },
+    {
+      "check": "M11 routing before explicit comparison guard",
+      "cases": 50,
+      "passed": 48,
+      "usage": {
+        "calls": 41,
+        "purpose": {
+          "route": 41
+        },
+        "input_tokens": 11669,
+        "output_tokens": 248,
+        "provider_latency_ms_sum": 43579.884,
+        "provider_latency_ms_median": 1058.944,
+        "outcomes": {
+          "parsed": 41
+        }
+      },
+      "failures": [
+        {
+          "question": "Compare active power for INV01 and INV02 from 08:50 to 09:10 today.",
+          "expected": "database",
+          "actual": "followup",
+          "passed": false
+        },
+        {
+          "question": "Compare INV01 and INV02 reactive power today between 16:40 and 17:00.",
+          "expected": "database",
+          "actual": "followup",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "check": "Route to reply or planner input before follow-up fix",
+      "cases": 11,
+      "passed": 10,
+      "usage": {
+        "calls": 14,
+        "purpose": {
+          "route": 11,
+          "recall": 3
+        },
+        "input_tokens": 3551,
+        "output_tokens": 94,
+        "provider_latency_ms_sum": 15323.56,
+        "provider_latency_ms_median": 1019.275,
+        "outcomes": {
+          "parsed": 14
+        }
+      },
+      "failures": [
+        {
+          "question": "Pichle wale ka average batao",
+          "expected": "average Show active power of INV01 on 2026-12-28",
+          "observed": "clarification",
+          "pass_check": false,
+          "steps": [
+            "route",
+            "recall"
+          ]
+        }
+      ]
+    },
+    {
+      "check": "Same route to reply or planner input after fix",
+      "cases": 11,
+      "passed": 11,
+      "usage": {
+        "calls": 14,
+        "purpose": {
+          "route": 11,
+          "recall": 3
+        },
+        "input_tokens": 3551,
+        "output_tokens": 94,
+        "provider_latency_ms_sum": 13974.162,
+        "provider_latency_ms_median": 992.85,
+        "outcomes": {
+          "parsed": 14
+        }
+      },
+      "failures": [],
+      "examples": [
+        {
+          "question": "what is kuberneter",
+          "expected": "unsupported",
+          "observed": "unsupported",
+          "pass_check": true,
+          "steps": [
+            "route"
+          ],
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "laptop me RAM kya hota h",
+          "expected": "unsupported",
+          "observed": "unsupported",
+          "pass_check": true,
+          "steps": [
+            "route"
+          ],
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "medcicine parametamol kya h",
+          "expected": "unsupported",
+          "observed": "unsupported",
+          "pass_check": true,
+          "steps": [
+            "route"
+          ],
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Hello, show all assets",
+          "expected": "show all assets",
+          "observed": "show all assets",
+          "pass_check": true,
+          "steps": [
+            "route",
+            "recall",
+            "retrieve",
+            "plan",
+            "remember"
+          ],
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Hello, how are you?",
+          "expected": "greeting",
+          "observed": "greeting",
+          "pass_check": true,
+          "steps": [
+            "route"
+          ],
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Pichle wale ka average batao",
+          "expected": "average Show active power of INV01 on 2026-12-28",
+          "observed": "average Show active power of INV01 on 2026-12-28",
+          "pass_check": true,
+          "steps": [
+            "route",
+            "recall",
+            "retrieve",
+            "plan",
+            "remember"
+          ],
+          "local_calls": [
+            "route",
+            "recall"
+          ]
+        },
+        {
+          "question": "run it agin",
+          "expected": "Show active power of INV01 on 2026-12-28",
+          "observed": "Show active power of INV01 on 2026-12-28",
+          "pass_check": true,
+          "steps": [
+            "route",
+            "recall",
+            "retrieve",
+            "plan",
+            "remember"
+          ],
+          "local_calls": [
+            "route",
+            "recall"
+          ]
+        },
+        {
+          "question": "Can you repeat that analysis, please?",
+          "expected": "Show active power of INV01 on 2026-12-28",
+          "observed": "Show active power of INV01 on 2026-12-28",
+          "pass_check": true,
+          "steps": [
+            "route",
+            "recall",
+            "retrieve",
+            "plan",
+            "remember"
+          ],
+          "local_calls": [
+            "route",
+            "recall"
+          ]
+        },
+        {
+          "question": "Compare both",
+          "expected": "Compare active power of INV01 and INV02 on 2026-12-28",
+          "observed": "Compare active power of INV01 and INV02 on 2026-12-28",
+          "pass_check": true,
+          "steps": [
+            "route",
+            "recall",
+            "retrieve",
+            "plan",
+            "remember"
+          ],
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Compare active power for INV01 and INV02 from 08:50 to 09:10 today.",
+          "expected": "Compare active power for INV01 and INV02 from 08:50 to 09:10 today.",
+          "observed": "Compare active power for INV01 and INV02 from 08:50 to 09:10 today.",
+          "pass_check": true,
+          "steps": [
+            "route",
+            "recall",
+            "retrieve",
+            "plan",
+            "remember"
+          ],
+          "local_calls": [
+            "route"
+          ]
+        },
+        {
+          "question": "Compare INV01 and INV02 reactive power today between 16:40 and 17:00.",
+          "expected": "Compare INV01 and INV02 reactive power today between 16:40 and 17:00.",
+          "observed": "Compare INV01 and INV02 reactive power today between 16:40 and 17:00.",
+          "pass_check": true,
+          "steps": [
+            "route",
+            "recall",
+            "retrieve",
+            "plan",
+            "remember"
+          ],
+          "local_calls": [
+            "route"
+          ]
+        }
+      ]
+    }
+  ],
+  "m11_replay": {
+    "evidence": "Local router, scripted planning, SQL generation and summary, private disposable PostgreSQL 17. Full task checks include SQL, verification, history and results.",
+    "cases": 50,
+    "passed": 49,
+    "usage": {
+      "calls": 41,
+      "purpose": {
+        "route": 41
+      },
+      "input_tokens": 11669,
+      "output_tokens": 248,
+      "provider_latency_ms_sum": 44120.336,
+      "provider_latency_ms_median": 1059.069,
+      "outcomes": {
+        "parsed": 41
+      }
+    },
+    "failures": [
+      {
+        "id": "U13",
+        "status": "clarification",
+        "failed_checks": [
+          "preview",
+          "rows",
+          "csv",
+          "status",
+          "plan",
+          "validated",
+          "executed",
+          "sources",
+          "summary"
+        ]
+      }
+    ],
+    "matches_previous_recall_replay": {
+      "public": 50,
+      "status": 50,
+      "history": 50,
+      "rows": 50,
+      "csv": 50
+    }
+  },
+  "local_connectivity": {
+    "status": "pass",
+    "purpose": "route",
+    "model": "local:llama3.2:3b",
+    "latency_ms": 1213.441,
+    "input_tokens": 37,
+    "output_tokens": 6,
+    "projected_usd": "0.0",
+    "finish_reason": "stop"
+  },
+  "usage": {
+    "live_ifm_calls": 0,
+    "projected_usd": 0,
+    "cost_basis": "Local model configured with zero token rates. Hardware costs unmeasured. Includes all local attempts and one connectivity probe for this change.",
+    "classifier_max_calls_per_question": 1,
+    "calls": 163,
+    "purpose": {
+      "route": 157,
+      "recall": 6
+    },
+    "input_tokens": 44667,
+    "output_tokens": 1070,
+    "provider_latency_ms_sum": 180698.523,
+    "provider_latency_ms_median": 1032.755,
+    "outcomes": {
+      "parsed": 162,
+      "pass": 1
+    }
+  }
+}

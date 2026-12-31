@@ -76,9 +76,28 @@ class Attempt:
 class InferenceStopped(Exception):
     """A provider or budget failure that ends this generation attempt."""
 
+    def __init__(self, reason: str, *, retryable: bool = False):
+        super().__init__(reason)
+        self.retryable = retryable
+
+
+def _provider_failure(exc: Exception) -> InferenceStopped:
+    """Retry only known temporary failures. Never copy provider text or response data."""
+    code = getattr(exc, "status_code", None)
+    if isinstance(exc, ConnectionError) or type(exc).__name__ in {"APIConnectionError", "APITimeoutError"}:
+        return InferenceStopped("provider_transient", retryable=True)
+    if type(code) is int and code in (408, 429, 500, 502, 503, 504):
+        # If the provider specifies a delay, don't undercut it with our short backoff.
+        raw_headers = getattr(getattr(exc, "response", None), "headers", None)
+        headers = {str(key).lower() for key in raw_headers or ()}
+        blocked = ("retry-after" in headers or "retry-after-ms" in headers
+                   or getattr(exc, "code", None) == "insufficient_quota")
+        return InferenceStopped("provider_busy", retryable=not blocked)
+    return InferenceStopped("provider_error")
+
 
 class ModelSession:
-    """One question shares one model budget across planning, SQL and summary."""
+    """One question shares a model budget across routing, recall, planning, SQL and summary."""
 
     def __init__(self, clients: dict[str, LLMClient], profiles: Providers, max_calls: int):
         self.clients = clients
@@ -101,14 +120,18 @@ class ModelSession:
         started, metrics, status = time.perf_counter(), None, "provider_error"
         try:
             try:
-                reply, metrics = await asyncio.wait_for(
-                    asyncio.to_thread(measured_call, self.clients[purpose], profile, instruction, content),
-                    timeout=profile.timeout_seconds + 1)
+                deadline = asyncio.timeout(profile.timeout_seconds + 1)
+                async with deadline:
+                    reply, metrics = await asyncio.to_thread(measured_call, self.clients[purpose],
+                                                             profile, instruction, content)
             except TimeoutError:
                 status = "model_timeout"
-                raise InferenceStopped(status) from None
-            except Exception:
-                raise InferenceStopped(status) from None
+                # The outer timeout can leave the synchronous worker running.
+                raise InferenceStopped(status, retryable=not deadline.expired()) from None
+            except Exception as exc:
+                failure = _provider_failure(exc)
+                status = str(failure)
+                raise failure from None
             status = "invalid_json"
             if reply.finish_reason not in (None, "stop") or len(reply.text) > 65536:
                 status = "incomplete_reply"

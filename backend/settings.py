@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, m
 
 ROOT = Path(__file__).resolve().parents[1]
 DatabaseRole = Literal["historian", "memory"]
-Purpose = Literal["planner", "sql_generator", "summarizer"]
+Purpose = Literal["planner", "sql_generator", "summarizer", "route", "recall"]
 Positive = Annotated[int, Field(gt=0)]
 Identifier = Annotated[str, Field(pattern=r"^[a-z_][a-z0-9_]{0,62}$")]
 Text = Annotated[str, Field(min_length=1, pattern=r"^\S(.*\S)?$")]
@@ -91,7 +91,7 @@ class Databases(StrictModel):
 
 class LLMProfile(StrictModel):
     description: Text
-    provider: Literal["openai"]
+    provider: Literal["openai", "local"]
     model: Text
     base_url: Text
     temperature: Annotated[float, Field(ge=0, le=2)]
@@ -109,7 +109,13 @@ class LLMProfile(StrictModel):
             port = url.port
         except ValueError:
             raise ValueError("invalid provider URL") from None
-        if (url.scheme != "https" or not url.hostname or url.username is not None
+        if self.provider == "local":
+            if (url.scheme != "http" or url.hostname not in {"127.0.0.1", "::1"}
+                    or not port or url.path.rstrip("/") != "/v1"):
+                raise ValueError("Local model requires an explicit loopback HTTP port and /v1")
+        elif url.scheme != "https":
+            raise ValueError("Expected HTTPS base URL")
+        if (not url.hostname or url.username is not None
                 or url.query or url.fragment or port == 0
                 or any(c.isspace() for c in self.base_url)):
             raise ValueError("expected HTTPS base URL without credentials or query")
@@ -118,16 +124,41 @@ class LLMProfile(StrictModel):
         return self
 
 
+class ModelChoice(StrictModel):
+    mode: Literal["local", "ifm", "rules"]
+    local: LLMProfile | None = None
+
+    @model_validator(mode="after")
+    def validate_local(self) -> Self:
+        if self.mode == "local" and self.local is None:
+            raise ValueError("Missing local model profile")
+        if self.local and self.local.provider != "local":
+            raise ValueError("Expected a local model profile")
+        return self
+
+
 class Providers(StrictModel):
     planner: LLMProfile
     sql_generator: LLMProfile | None = None
     summarizer: LLMProfile | None = None
+    route: ModelChoice = ModelChoice(mode="rules")
+    recall: ModelChoice = ModelChoice(mode="rules")
+
+    @model_validator(mode="after")
+    def validate_roles(self) -> Self:
+        if any(p and p.provider != "openai" for p in (self.planner, self.sql_generator, self.summarizer)):
+            raise ValueError("Only route and recall support local inference")
+        return self
 
     def select(self, purpose: Purpose) -> LLMProfile:
         profiles = Providers.model_validate(self)
         if purpose not in Providers.model_fields:
             raise ConfigurationError("Unknown model purpose")
         profile = getattr(profiles, purpose)
+        if isinstance(profile, ModelChoice):
+            if profile.mode == "rules":
+                raise ConfigurationError(f"{purpose} model is disabled")
+            profile = profiles.planner if profile.mode == "ifm" else profile.local
         if profile is None:
             raise ConfigurationError(f"Missing model profile for {purpose}")
         return profile
@@ -192,6 +223,8 @@ class AgentSettings(StrictModel):
     max_llm_calls: Positive
     max_sql_repairs: Annotated[int, Field(ge=0)]
     max_replans: Annotated[int, Field(ge=0)]
+    max_transient_retries: Annotated[int, Field(ge=0, le=3)] = 2
+    retry_backoff_ms: Annotated[int, Field(ge=1, le=1000)] = 200
     csv_max_bytes: Annotated[int, Field(gt=0, le=2_000_000)]
     page_size: Annotated[int, Field(ge=1, le=10)]
     result_ttl_minutes: Annotated[int, Field(ge=1, le=30)]
@@ -306,7 +339,7 @@ class Secrets(StrictModel):
         return secret
 
     def api_key(self, purpose: Purpose) -> SecretStr:
-        if purpose not in Providers.model_fields:
+        if purpose not in Providers.model_fields or purpose in {"recall", "route"}:
             raise ConfigurationError("Unknown model purpose")
         override = f"{purpose.upper()}_API_KEY"
         return self.require(override if getattr(self, override) else "LLM_API_KEY")

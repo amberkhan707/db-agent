@@ -4,10 +4,12 @@ from datetime import datetime
 import re
 from typing import Callable
 
+from backend.agent.clarification import mapping_choices
 from backend.agent.plan import Clarify, Plan, Window, time_window
-from backend.agent.queries import Grounding, contract
+from backend.agent.queries import Grounding, UnreliableResult, contract
 from backend.database.catalog import Rules
 from backend.tools import Asset, Measurement
+from backend.util.clarification import Choice
 
 
 @dataclass
@@ -17,18 +19,30 @@ class Grounder:
     fixture: bool
     tool: Callable
     notes: list[str]
+    selected: Choice | None = None
 
     async def resolve(self, plan: Plan, question: str, sources: tuple[str, ...]) -> Grounding:
         plan = Plan.model_validate(plan)
         window = self.resolve_window(plan, question)
         assets = await self.resolve_assets(plan)
+        selected = self.selected
+        if selected and selected.asset_id not in {a.asset_id for a in assets}:
+            raise UnreliableResult("mapping_changed")
         signals = await self.resolve_signals(plan, assets, question)
+        if selected and selected.measurement_id is not None and not any(
+                m.asset_id == selected.asset_id and m.measurement_id == selected.measurement_id for m in signals):
+            raise UnreliableResult("mapping_changed")
         return contract(plan, sources, window, assets, signals, question, self.fixture)
 
     def resolve_window(self, plan: Plan, q: str) -> Window | None:
         window = None
         if plan.intent not in {"assets", "snapshot"}:
-            window = time_window(q, self.now, self.rules)
+            try:
+                window = time_window(q, self.now, self.rules)
+            except Clarify as exc:
+                if exc.slot:
+                    raise
+                raise Clarify(str(exc), slot="time") from exc
             if window.assumed_today:
                 self.notes.append(f"No date supplied. Using today, {window.start.date()} IST.")
             self.notes.append(f"IST range [{window.start.isoformat(' ')}, {window.end.isoformat(' ')}).")
@@ -40,10 +54,15 @@ class Grounder:
 
     async def resolve_assets(self, plan: Plan) -> tuple[Asset, ...]:
         assets = []
-        for mention in plan.assets:
+        for index, mention in enumerate(plan.assets):
             match = await self.tool("resolve_asset", query=mention)
+            if match.status == "incomplete":
+                raise UnreliableResult("incomplete_mapping")
             if not isinstance(match.selected, Asset):
-                raise Clarify("I could not identify a unique asset. What is its exact name or alias?")
+                choices = mapping_choices(match)
+                prompt = ("Which asset should I use?" if choices else
+                          "I could not identify a unique asset. What is its exact name or alias?")
+                raise Clarify(prompt, slot="asset", choices=choices, asset_index=index)
             assets.append(match.selected)
         return tuple(assets)
 
@@ -64,8 +83,13 @@ class Grounder:
         for asset, name in lookups:
             match = await self.tool("resolve_measurement", asset_id=asset.asset_id, query=name)
             signal = match.selected
-            if not isinstance(signal, Measurement) or signal.asset_type_seq != asset.asset_type_seq:
-                raise Clarify("I could not verify one signal and its unit. Which exact measurement should I use?")
+            if match.status == "incomplete" or (signal and signal.asset_type_seq != asset.asset_type_seq):
+                raise UnreliableResult("incomplete_mapping")
+            if not isinstance(signal, Measurement):
+                if not plan.signal:
+                    raise UnreliableResult("incomplete_mapping")
+                raise Clarify("Which exact measurement should I use?", slot="signal",
+                              choices=mapping_choices(match))
             signals.append(signal)
         if signals:
             self.notes.append("Signal units: " + ", ".join(dict.fromkeys(m.uom for m in signals)) + ".")

@@ -165,15 +165,41 @@ class _Compiler:
                 expr += f" FILTER (WHERE {self.predicate(node.agg_filter)})"
         return expr, target.name or name
 
-    def compile(self, text: str, cap: int) -> _Query:
+    def control_items(self) -> list[tuple[str, str]]:
+        alias, table = next(iter(self.aliases.items()))
+        _require(table in {"lntds_analog_data", "lntds_discrete_data"}, "invalid_contract")
+
+        def field(name: str) -> str:
+            _require(name in self.schema.tables[table].columns, "invalid_contract")
+            self.fields.add(f"{table}.{name}")
+            return f"{_identifier(alias)}.{_identifier(name)}"
+
+        value, quality, clock = field("measurement_value"), field("quality"), field("record_timestamp")
+        return [
+            ("pg_catalog.count(*)", "samples"),
+            (f"pg_catalog.count({value})", "present"),
+            (f"pg_catalog.count({quality})", "qualities"),
+            (f"pg_catalog.min({value})", "low"),
+            (f"pg_catalog.max({value})", "high"),
+            (f"pg_catalog.sum({value})", "total"),
+            (f"pg_catalog.max({clock})", "newest"),
+        ]
+
+    def compile(self, text: str, cap: int, *, controls: bool = False) -> _Query:
         s = _parse(text, self.policy.max_chars)
         source = self.source(s.fromClause[0])
         items = [self.projection(t) for t in s.targetList]
         _require(len({name for _, name in items}) == len(items), "duplicate_result_column")
+        if controls:
+            # The same validated FROM, joins and predicates, with a fixed host projection.
+            _require(not (s.distinctClause or s.groupClause or s.limitCount or self.params), "invalid_contract")
+            items = self.control_items()
         query = "SELECT " + ("DISTINCT " if s.distinctClause else "")
         query += ", ".join(f"{expr} AS {_identifier(name)}" for expr, name in items) + " FROM " + source
         if s.whereClause:
             query += " WHERE " + self.predicate(s.whereClause)
+        if controls:
+            return _Query(query, tuple(self.params), tuple(self.aliases.values()), tuple(sorted(self.fields)), 1)
         if s.groupClause:
             query += " GROUP BY " + ", ".join(self.column(g)[0] for g in s.groupClause)
         if s.sortClause:
@@ -193,13 +219,14 @@ class _Compiler:
                       tuple(sorted(self.fields)), cap)
 
 
-def compile_select(text: str, knowledge: Knowledge, policy: SQLRule, *, cap: int | None = None) -> _Query:
+def compile_select(text: str, knowledge: Knowledge, policy: SQLRule, *, cap: int | None = None,
+                   controls: bool = False) -> _Query:
     policy = SQLRule.model_validate(policy)
     knowledge = Knowledge.model_validate(knowledge)
     if cap is None:
         cap = policy.max_rows
     _require(type(cap) is int and 1 <= cap <= policy.max_rows, "invalid_limit")
     try:
-        return _Compiler(knowledge, policy).compile(text, cap)
+        return _Compiler(knowledge, policy).compile(text, cap, controls=controls)
     except (ParseError, RecursionError, UnicodeError, ArithmeticError, OverflowError):
         raise SQLRejected("invalid_sql") from None

@@ -6,6 +6,8 @@ from datetime import datetime
 from typing import Callable
 from zoneinfo import ZoneInfo
 
+from pydantic import TypeAdapter
+
 from backend.agent.graph import Answer, _Run, _build_workflow
 from backend.agent.plan import normalize_question
 from backend.agent.results import ResultStore
@@ -16,6 +18,7 @@ from backend.tools import ToolCall, ToolError, ToolSession
 from backend.tools.historian import HistorianSource
 from backend.tools.memory_contract import MemoryBackend, SessionKey
 from backend.tools.registry import active_tools
+from backend.util.clarification import ReplyId
 
 
 class Agent:
@@ -23,7 +26,8 @@ class Agent:
 
     def __init__(self, settings: Settings, source: HistorianSource, planner: LLMClient | None,
                  generator: LLMClient | None = None, *, fixture: bool = False, summarizer: LLMClient | None = None,
-                 memory: MemoryBackend | None = None):
+                 memory: MemoryBackend | None = None, rewriter: LLMClient | None = None,
+                 router: LLMClient | None = None):
         self.settings = Settings.model_validate(settings)
         self.settings.check_runtime()
         self.features = self.settings.active
@@ -37,6 +41,15 @@ class Agent:
             self.clients["sql_generator"] = generator
         if self.features.summarizer and summarizer is not None:
             self.clients["summarizer"] = summarizer
+        if planner is not None:
+            for role, local in (("route", router), ("recall", rewriter)):
+                if role == "recall" and not self.features.followups:
+                    continue
+                mode = getattr(self.settings.llm, role).mode
+                if mode == "ifm":
+                    self.clients[role] = planner
+                elif mode == "local" and local is not None:
+                    self.clients[role] = local
         self.results = (ResultStore(self.settings.agent, export_enabled=self.features.csv_export)
                         if self.features.result_cache else None)
         self.source, self.fixture = source, fixture
@@ -67,11 +80,13 @@ class Agent:
         return await self._manage(key, "recent")
 
     async def history(self, key: SessionKey) -> list[dict]:
-        return [turn.public() for turn in (await self._manage(key, "history")).turns]
+        result = await self._manage(key, "history")
+        return [turn.public(revision=result.revision if self.features.followups else None) for turn in result.turns]
 
     async def browser_session(self, key: SessionKey, *, history: bool = False):
         result = await self._manage(key, "history" if history else "check")
-        return self._bind(key).thread, result.revision, result.idle_remaining, [t.public() for t in result.turns]
+        turns = [t.public(revision=result.revision if self.features.followups else None) for t in result.turns]
+        return self._bind(key).thread, result.revision, result.idle_remaining, turns
 
     async def clear_session(self, key: SessionKey):
         await self._manage(key, "clear")
@@ -80,8 +95,11 @@ class Agent:
         await self._manage(key, "resume")
 
     async def ask(self, question: str, *, now: datetime | None = None, owner: str | None = None,
-                  progress: Callable[[str], None] | None = None, session: SessionKey | None = None) -> Answer:
+                  progress: Callable[[str], None] | None = None, session: SessionKey | None = None,
+                  reply_to: ReplyId | None = None) -> Answer:
         question = normalize_question(question)
+        if reply_to is not None:
+            reply_to = TypeAdapter(ReplyId).validate_python(reply_to, strict=True)
         zone = ZoneInfo(self.settings.databases.historian.timezone)
         if now is not None and now.tzinfo is None:
             raise ValueError("Reference time must include its timezone")
@@ -93,7 +111,7 @@ class Agent:
         access = self._bind(session) if session is not None else None
         run = _Run(self, current, progress, access.thread if access else owner or ResultStore.new_owner(), access)
         try:
-            return await run.invoke(question)
+            return await run.invoke(question, reply_to=reply_to)
         except asyncio.CancelledError:
             if self.results and run.preview:
                 self.results.discard(run.preview.result_id, owner=run.owner)

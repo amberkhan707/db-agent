@@ -1,0 +1,402 @@
+{
+  "recorded_ist": "2026-12-31T17:34:08.697624+05:30",
+  "project": "db-agent",
+  "scope": "Phase 4 M10 and M11 selected reliability controls",
+  "source": "assistant-executed pytest with offline fixtures, scripted models and disposable PostgreSQL 17",
+  "provider": {
+    "estimated_calls": 0,
+    "actual_calls": 0,
+    "reported_tokens": null,
+    "invoiced_usd": null
+  },
+  "pytest": {
+    "passed": 587,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 23.531,
+    "warnings": [
+      "trustcall imports Send from deprecated langgraph.constants"
+    ]
+  },
+  "feature_matrix": {
+    "source": "python -m tests.feature_matrix, separate offline asset-query smoke run",
+    "flag_combinations": 512,
+    "effective_configurations": 288,
+    "graph_shapes": 16,
+    "elapsed_seconds": 9.59,
+    "pass": true
+  },
+  "historical_baseline": {
+    "structural_rejections": 24,
+    "injected": 36,
+    "previous_live_U13": "clarification",
+    "rescored": false
+  },
+  "measurement_controls": {
+    "clean_accepted": 6,
+    "clean_tested": 6,
+    "corrupt_rejected": 36,
+    "corrupt_tested": 36,
+    "by_reason": {
+      "sample_count_mismatch": 6,
+      "asset_mismatch": 6,
+      "measurement_mismatch": 6,
+      "window_mismatch": 6,
+      "unexpected_cell_type": 6,
+      "sample_value_mismatch": 6
+    }
+  },
+  "paired_transient_faults": {
+    "stages": [
+      "plan",
+      "sql",
+      "execute"
+    ],
+    "recovery_off_correct": 0,
+    "recovery_on_correct": 3,
+    "saves_per_recovered_answer": 1,
+    "backoff_test_ms": 1,
+    "backoff_default_ms": [
+      200,
+      400
+    ]
+  },
+  "targeted_checks_passed": [
+    "test_turn_on_at_the_start_of_the_window",
+    "test_transition_snapshot_does_not_mix_concurrent_commits",
+    "test_measurement_mismatch_never_publishes_cache_summary_or_turn",
+    "test_cancellation_during_backoff_is_final",
+    "test_timeout_of_a_running_worker_does_not_start_a_duplicate"
+  ],
+  "scripted_replay": {
+    "mode": "scripted_asgi_disposable_pg17",
+    "reference_ist": "2026-12-28T17:00:00+05:30",
+    "real_provider_calls": 0,
+    "scripted_calls": 76,
+    "sql_reads": 27,
+    "cleanup": true,
+    "reconciled": 18,
+    "execute_statements": 45,
+    "correct": 25,
+    "total": 25,
+    "verify_median_ms": 0.18,
+    "cases": [
+      {
+        "id": "A01",
+        "elapsed_ms": 199.03,
+        "verify_ms": 0.076,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": false,
+        "execute_statements": 1
+      },
+      {
+        "id": "A02",
+        "elapsed_ms": 193.433,
+        "verify_ms": 0.112,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": false,
+        "execute_statements": 1
+      },
+      {
+        "id": "A03",
+        "elapsed_ms": 192.383,
+        "verify_ms": 0.054,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": false,
+        "execute_statements": 1
+      },
+      {
+        "id": "A04",
+        "elapsed_ms": 189.506,
+        "verify_ms": 0.106,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": false,
+        "execute_statements": 1
+      },
+      {
+        "id": "A05",
+        "elapsed_ms": 190.205,
+        "verify_ms": 0.118,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": false,
+        "execute_statements": 1
+      },
+      {
+        "id": "A06",
+        "elapsed_ms": 192.708,
+        "verify_ms": 0.071,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": false,
+        "execute_statements": 1
+      },
+      {
+        "id": "A07",
+        "elapsed_ms": 193.475,
+        "verify_ms": 0.136,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": false,
+        "execute_statements": 1
+      },
+      {
+        "id": "A08",
+        "elapsed_ms": 192.146,
+        "verify_ms": 4.759,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      },
+      {
+        "id": "A09",
+        "elapsed_ms": 194.882,
+        "verify_ms": 1.679,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      },
+      {
+        "id": "A10",
+        "elapsed_ms": 194.285,
+        "verify_ms": 0.329,
+        "failed": [],
+        "actions": [
+          {
+            "stage": "sql",
+            "action": "repair_sql",
+            "reason": "plan_mismatch"
+          }
+        ],
+        "scripted_calls": 4,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      },
+      {
+        "id": "A11",
+        "elapsed_ms": 191.44,
+        "verify_ms": 0.292,
+        "failed": [],
+        "actions": [
+          {
+            "stage": "summary",
+            "action": "fallback",
+            "reason": "invalid_selection"
+          }
+        ],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      },
+      {
+        "id": "A12",
+        "elapsed_ms": 193.98,
+        "verify_ms": 0.201,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      },
+      {
+        "id": "A13",
+        "elapsed_ms": 267.111,
+        "verify_ms": 0.118,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      },
+      {
+        "id": "A14",
+        "elapsed_ms": 192.245,
+        "verify_ms": 0.12,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      },
+      {
+        "id": "A15",
+        "elapsed_ms": 193.902,
+        "verify_ms": 0.115,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      },
+      {
+        "id": "A16",
+        "elapsed_ms": 195.314,
+        "verify_ms": 0.18,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      },
+      {
+        "id": "A17",
+        "elapsed_ms": 190.274,
+        "verify_ms": 0.114,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      },
+      {
+        "id": "A18",
+        "elapsed_ms": 191.867,
+        "verify_ms": 0.397,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 2,
+        "reconciled": true,
+        "execute_statements": 3
+      },
+      {
+        "id": "A19",
+        "elapsed_ms": 191.267,
+        "verify_ms": 1.905,
+        "failed": [],
+        "actions": [
+          {
+            "stage": "plan",
+            "action": "replan",
+            "reason": "transitions_scope_mismatch"
+          }
+        ],
+        "scripted_calls": 4,
+        "sql_reads": 2,
+        "reconciled": true,
+        "execute_statements": 3
+      },
+      {
+        "id": "A20",
+        "elapsed_ms": 188.872,
+        "verify_ms": 0.384,
+        "failed": [],
+        "actions": [
+          {
+            "stage": "plan",
+            "action": "replan",
+            "reason": "setpoint_scope_mismatch"
+          }
+        ],
+        "scripted_calls": 4,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      },
+      {
+        "id": "A21",
+        "elapsed_ms": 189.317,
+        "verify_ms": 0.14,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 2,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      },
+      {
+        "id": "A22",
+        "elapsed_ms": 192.263,
+        "verify_ms": 0.241,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      },
+      {
+        "id": "A23",
+        "elapsed_ms": 198.584,
+        "verify_ms": 0.234,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      },
+      {
+        "id": "A24",
+        "elapsed_ms": 192.206,
+        "verify_ms": 0.224,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 3,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      },
+      {
+        "id": "A25",
+        "elapsed_ms": 193.196,
+        "verify_ms": 0.239,
+        "failed": [],
+        "actions": [],
+        "scripted_calls": 2,
+        "sql_reads": 1,
+        "reconciled": true,
+        "execute_statements": 2
+      }
+    ],
+    "latency_scope": "ASGI with scripted models and disposable PostgreSQL. verify_ms covers Python verification only.",
+    "elapsed_ms_p50": 192.383,
+    "elapsed_ms_p95_nearest_rank": 199.03,
+    "verify_ms_p50": 0.18,
+    "verify_ms_p95_nearest_rank": 1.905
+  },
+  "accounting": "Replay and fault checks are inside pytest. sql_reads counts gated execute_sql calls. execute_statements includes their control SELECTs. Resolution and memory statements excluded.",
+  "limitations": [
+    "Same-source totals cannot certify source truth or detect every offsetting change.",
+    "Direct SQL is structure-only. Real equipment cadence, freshness and quality meanings need confirmation.",
+    "No live model or plant historian was used."
+  ],
+  "development_failures": [
+    "Initial test setup caught branch indentation. Corrected before rerun.",
+    "Cancellation fixture supplied Settings instead of AgentSettings.",
+    "Transition gap fixture initially used a floating-point discrete value. Corrected to an integer."
+  ]
+}

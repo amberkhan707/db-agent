@@ -196,9 +196,10 @@ def test_bootstrap_skips_optional_profiles_and_credentials(monkeypatch):
         monkeypatch.setattr(module, "read_inventory", inventory)
         monkeypatch.setattr(module, "check_inventory", lambda *args: None)
     monkeypatch.setattr(bootstrap, "load_secrets", lambda: secrets)
-    monkeypatch.setattr(bootstrap, "build_llm_client", lambda profile, key: seen.append(profile) or Fake([]))
+    monkeypatch.setattr(bootstrap, "build_llm_client", lambda profile, key=None, **opts: seen.append(profile) or Fake([]))
     agent = asyncio.run(bootstrap.local_agent(settings=cfg))
-    assert seen == [cfg.llm.planner] and agent.memory is None
+    assert seen == [cfg.llm.planner, cfg.llm.select("route")] and agent.memory is None
+    assert set(agent.clients) == {"route", "planner"}
     asyncio.run(main.check_databases(cfg, secrets))
     with pytest.raises(ConfigurationError, match="disabled"):
         main.check_llm(cfg, secrets, "sql_generator")

@@ -1,6 +1,7 @@
 """Build only the dependencies selected by the local configuration."""
 from functools import partial
 
+from backend.agent.routing import RouteDecision
 from backend.agent.service import Agent
 from backend.database.catalog import load_knowledge
 from backend.database.connection import inspect_historian, server_identity
@@ -29,6 +30,12 @@ async def local_agent(*, fixture=False, summarize=True, settings: Settings | Non
         return build_llm_client(cfg.llm.select(purpose), secrets.api_key(purpose))
 
     planner = client("planner")
+    router = None
+    if cfg.llm.route.mode == "local":
+        router = build_llm_client(cfg.llm.select("route"), schema=RouteDecision)
+    rewriter = None
+    if features.followups and cfg.llm.recall.mode == "local":
+        rewriter = build_llm_client(cfg.llm.select("recall"))
     generator = client("sql_generator") if features.sql_generator else None
     summarizer = None
     if features.summarizer and summarize:
@@ -36,4 +43,5 @@ async def local_agent(*, fixture=False, summarize=True, settings: Settings | Non
             summarizer = client("summarizer")
         except ConfigurationError:
             pass  # Local verified facts remain available without a summary key.
-    return Agent(cfg, source, planner, generator, fixture=fixture, summarizer=summarizer, memory=memory)
+    return Agent(cfg, source, planner, generator, fixture=fixture, summarizer=summarizer,
+                 memory=memory, router=router, rewriter=rewriter)

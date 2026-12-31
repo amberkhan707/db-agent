@@ -1,6 +1,7 @@
 """Check historian evidence before reducing it or publishing any rows."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
@@ -8,7 +9,9 @@ from pydantic import Field
 
 from backend.agent.plan import Plan
 from backend.agent.queries import Grounding, Read, UnreliableResult, finish
-from backend.database.catalog import Column, Schema
+from backend.agent.reconciliation import check_measurements, needs_totals
+from backend.agent.uncertainty import evidence_notes
+from backend.database.catalog import Column, Rules, Schema
 from backend.settings import Identifier, StrictModel
 from backend.tools.historian import Cell, TableResult
 from backend.tools.resolution import Asset, Measurement
@@ -18,6 +21,19 @@ class Verification(StrictModel):
     outcome: Literal["grounded", "structure_only", "rejected"]
     reason: Identifier
     elapsed_ms: float = Field(ge=0)
+    reconciled: bool = False
+
+
+@dataclass
+class Review:
+    """Request-local evidence. Neither model output nor public response can supply this."""
+    question: str
+    now: datetime
+    rules: Rules
+    fixture: bool
+    control: TableResult | None
+    notes: list[str]
+    reconciled: bool = False
 
 
 def _matches(value: Cell, field: Column) -> bool:
@@ -99,8 +115,8 @@ def _check_read(g: Grounding, read: Read, table: TableResult, schema: Schema, *,
 
 
 def verify_result(g: Grounding | None, data: TableResult, prior: TableResult | None,
-                  schema: Schema, budget: int) -> TableResult:
-    """A direct SELECT has no NL contract. Aggregates expose only their scalar."""
+                  schema: Schema, budget: int, *, review: Review | None = None) -> TableResult:
+    """Direct SQL is structural only. The graph always supplies the request's review."""
     try:
         data = TableResult.model_validate(data)
         if (prior is not None) != bool(g and g.prior):
@@ -112,10 +128,19 @@ def verify_result(g: Grounding | None, data: TableResult, prior: TableResult | N
             prior = TableResult.model_validate(prior)
             _check_read(g, g.prior, prior, schema, prior=True)
         _check_read(g, g.read, data, schema, prior=False)
+        if review:
+            totals = None
+            if needs_totals(g):
+                totals = check_measurements(g, data, review.control)
+                review.reconciled = totals is not None
+                if not review.reconciled:
+                    review.notes.append("The source read was limited. Full-window totals could not be checked.")
+            review.notes.extend(evidence_notes(g, data, totals, now=review.now, question=review.question,
+                                               rules=review.rules, fixture=review.fixture, prior=prior))
         # Pivot, transition and setpoint logic may discard identifiers or rows.
         # Check all source rows first, including history outside a last-N pivot.
         return finish(g, data, prior, budget)
     except UnreliableResult:
         raise
-    except (ValueError, TypeError, KeyError, IndexError):
+    except (ValueError, TypeError, KeyError, IndexError, ArithmeticError):
         raise UnreliableResult("invalid_evidence") from None

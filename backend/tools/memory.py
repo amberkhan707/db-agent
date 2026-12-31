@@ -17,6 +17,7 @@ from backend.settings import Secrets, Settings
 from backend.tools.memory_contract import (
     MemoryErrorCode, MemoryInput, MemoryResult, RecentChat, SessionKey, Turn,
 )
+from backend.util.recall import TextRecall
 
 
 async def setup_memory(db: MemoryConnection):
@@ -93,7 +94,8 @@ class MemoryAccess:
                             chats=tuple(RecentChat(id=key, title=title) for key, title, _ in rows if title))
 
     async def dispatch(self, command: MemoryInput) -> MemoryResult:
-        action = MemoryInput.model_validate(command).action
+        command = MemoryInput.model_validate(command)
+        action = command.action
         if action == "save" and (self.pending is None or self.revision is None):
             raise MemoryErrorCode("memory_unbound")
         async with self.database() as db:
@@ -124,6 +126,7 @@ class MemoryAccess:
                     raise MemoryErrorCode("session_idle")
                 # Polls and passive reloads must never keep a shared workstation unlocked.
                 if action == "check":
+                    self.revision = revision
                     return MemoryResult(revision=revision, idle_remaining=remaining)
                 if action == "save" and revision != self.revision:
                     raise MemoryErrorCode("session_conflict")
@@ -139,9 +142,10 @@ class MemoryAccess:
                     return await self._save(conn, config, revision)
                 if action == "load":
                     self.revision = revision
+                    self.context_id = None
                     if not self.followups:
                         return MemoryResult(revision=revision, idle_remaining=remaining)
-                turns = await self._turns(conn, config, revision, history=action == "history")
+                turns = await self._turns(conn, head, revision, command)
                 return MemoryResult(revision=revision, turns=turns, idle_remaining=remaining)
 
     async def _save(self, conn, config, revision: int) -> MemoryResult:
@@ -170,44 +174,54 @@ class MemoryAccess:
                            (checkpoint["id"], title if self.browser_scope else None, self.thread))
         return MemoryResult(revision=revision+1)
 
-    async def _turns(self, conn, config, revision: int, *, history: bool) -> tuple[Turn, ...]:
-        saver = AsyncPostgresSaver(conn)
-        store = AsyncPostgresStore(conn)
-        namespace = ("dbagent", self.thread)
-        # Load just the last committed turn for reasoning. History follows parent links.
+    async def _turns(self, conn, head, revision: int, command: MemoryInput) -> tuple[Turn, ...]:
+        """Read the committed chain in batches. UI history and recall have independent limits."""
+        history = command.action == "history"
+        limit = min(revision, 100) if history else revision
+        if not limit:
+            return ()
+        ranking = TextRecall(command.question or "")
         turns = []
-        for index in range(min(revision, 100 if history else 1)):
-            item = await saver.aget_tuple(config)
-            if item is None:
-                raise MemoryErrorCode("memory_corrupt")
-            values = item.checkpoint["channel_values"]
-            if (set(values) not in ({"turn", "revision"}, {"turn", "revision", "context"})
-                    or type(values["revision"]) is not int
-                    or values["revision"] != revision-index or type(values["turn"]) is not str):
-                raise MemoryErrorCode("memory_corrupt")
-            turn = await _read_turn(store, namespace, values["turn"])
-            if ("context" in values) != (turn.status == "greeting"):
-                raise MemoryErrorCode("memory_corrupt")
-            if not history:
-                self.context_id = values.get("context", values["turn"])
-                if self.context_id is None:
-                    break
-                if turn.status == "greeting":
-                    turn = await _read_turn(store, namespace, self.context_id)
-                    if turn.status == "greeting":
-                        raise MemoryErrorCode("memory_corrupt")
-            turns.append(turn)
-            config = item.parent_config
-            if revision-index > 1 and not config:
-                raise MemoryErrorCode("memory_corrupt")
-        return tuple(reversed(turns))
-
-
-async def _read_turn(store, namespace, key):
-    record = await store.aget(namespace, str(UUID(key)))
-    if record is None or set(record.value) != {"content"}:
-        raise MemoryErrorCode("memory_corrupt")
-    return Turn.model_validate(record.value["content"])
+        expected = head
+        # Both sides of the join are scoped by the host. No search text becomes SQL.
+        async with conn.cursor(name="session_turns") as cursor:
+            cursor.itersize = 32
+            await cursor.execute("""
+                SELECT c.checkpoint_id, c.parent_checkpoint_id, c.checkpoint->'channel_values', s.value
+                FROM checkpoints c LEFT JOIN store s
+                  ON s.prefix = %s AND s.key = c.checkpoint->'channel_values'->>'turn'
+                WHERE c.thread_id = %s AND c.checkpoint_ns = ''
+                ORDER BY (c.checkpoint->'channel_values'->>'revision')::bigint DESC LIMIT %s
+            """, ("dbagent." + self.thread, self.thread, limit))
+            remaining = revision
+            async for key, parent, values, record in cursor:
+                if (key != expected or not isinstance(values, dict)
+                        or set(values) not in ({"turn", "revision"}, {"turn", "revision", "context"})
+                        or type(values["revision"]) is not int or values["revision"] != remaining
+                        or type(values["turn"]) is not str
+                        or not isinstance(record, dict) or set(record) != {"content"}
+                        or bool(parent) != (remaining > 1)):
+                    raise MemoryErrorCode("memory_corrupt")
+                turn = Turn.model_validate(record["content"])
+                if ("context" in values) != (turn.status == "greeting"):
+                    raise MemoryErrorCode("memory_corrupt")
+                turn_id = str(UUID(values["turn"]))
+                expected, remaining = parent, remaining - 1
+                if history:
+                    turns.append(turn)
+                elif turn.clarification and (command.question or values["revision"] != revision):
+                    # Only the current prompt can accept a reply. It is not a past data request.
+                    continue
+                elif turn.status != "greeting":
+                    if self.context_id is None:
+                        self.context_id = turn_id
+                    ranking.consider(values["revision"], turn)
+                    if ranking.complete:
+                        break
+            else:
+                if remaining != revision - limit:
+                    raise MemoryErrorCode("memory_corrupt")
+        return tuple(reversed(turns)) if history else ranking.turns()
 
 
 class PostgresMemory:

@@ -65,5 +65,25 @@ export function conversationTurn(question, onError) {
       content.append(view);
     }
   }
-  return { element, update, restore, dispose() { clearTimeout(timer); } };
+  function offer(clarification, choose, dismiss) {
+    const group = document.createElement('fieldset');
+    group.className = 'clarification';
+    const legend = document.createElement('legend');
+    legend.textContent = 'Reply to this question';
+    legend.className = 'sr-only';
+    group.append(legend);
+    function button(label, action, style) {
+      const control = document.createElement('button');
+      control.type = 'button';
+      control.className = 'button ' + style;
+      control.textContent = label;
+      control.addEventListener('click', action);
+      group.append(control);
+    }
+    for (const label of clarification.options) button(label, () => choose(label), 'secondary');
+    button('Ask a new question', dismiss, 'plain');
+    content.append(group);
+    return group;
+  }
+  return { element, update, restore, offer, dispose() { clearTimeout(timer); } };
 }

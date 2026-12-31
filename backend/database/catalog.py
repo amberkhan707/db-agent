@@ -68,6 +68,8 @@ class Rules(StrictModel):
     daypart_start_hours: dict[Literal["morning", "afternoon", "evening", "night"],
                               Annotated[int, Field(ge=0, le=23)]]
     periodic_stale_intervals: int = Field(gt=0)
+    verified_periodic_ids: list[int] = Field(default_factory=list)
+    verified_timeout_seconds_ids: list[int] = Field(default_factory=list)
     freshness: Text
 
     @model_validator(mode="after")

@@ -268,10 +268,11 @@ def test_first_on_without_previous_state_does_not_invent_transition():
                    ("record_timestamp", "<", "2026-12-29 00:00:00")]
         return sql(Read("lntds_discrete_data", ("record_timestamp", "asset_id", "measurement_id",
                    "measurement_value", "quality"), tuple(filters), "record_timestamp DESC").reference())
-    tags = [("SYN_INV01", 8, 8, 42, "running", None, None, "Discrete", "state", v, s)
+    tags = [("SYN_INV01", 8, 8, 42, "running", None, None, "Discrete", "state", v, s, None, None, None)
             for v, s in [(0, "OFF"), (1, "ON")]]
     agent, _ = build([plan("transitions", ["INV01"], operation="count")], [draft()],
-                     [[ASSET], tags, [], [], [("2026-12-28T00:00:00", "SYN_INV01", 42, 1, 1)]])
+                     [[ASSET], tags, [], [], [("2026-12-28T00:00:00", "SYN_INV01", 42, 1, 1)],
+                      [(1, 1, 1, 1, 1, 1, "2026-12-28T00:00:00")]])
     r = ask(agent, "How many times was INV01 switched on today?")
     assert r.reason == "unknown_previous_state" and r.table is None
 
@@ -430,7 +431,7 @@ def test_shared_workflow_keeps_memory_trace_and_budget_local_to_each_request(mon
             agent.ask("Hello", owner="separate"),
         )
         assert saved.status == "ok" and saved.steps == tuple(trace)
-        assert saved.steps[0] == "recall" and saved.steps[-1] == "remember"
+        assert saved.steps[:2] == ("route", "recall") and saved.steps[-1] == "remember"
         assert [t.tool for t in saved.tools] == ["manage_memory", "execute_sql", "manage_memory"]
         assert stateless.status == "greeting" and stateless.steps == ("route",)
         assert stateless.owner == "separate" and stateless.owner != saved.owner
@@ -450,7 +451,7 @@ def test_replayed_sql_executes_fresh_query_and_never_stores_rows():
     again = memory_ask(agent, "Run it again")
     assert result.table.rows != again.table.rows and len(db.calls) == 2
     assert [t.tool for t in again.tools] == ["manage_memory", "execute_sql", "manage_memory"]
-    assert again.steps[0] == "recall" and again.steps[-1] == "remember"
+    assert again.steps[:2] == ("route", "recall") and again.steps[-1] == "remember"
     for turn in agent.memory.turns:
         assert turn.direct and turn.sql == ASSET_SQL
         assert "New result" not in turn.model_dump_json() and ASSET_SQL not in str(turn.public())
@@ -525,7 +526,7 @@ def test_one_request_uses_both_retry_budgets_and_fallback_without_extra_db_work(
     result = memory_ask(agent, ASSETS)
     assert result.status == "ok" and result.summary.text == "Found 1 asset."
     assert result.replans == 2 and result.repairs == 3 and len(result.calls) == 8
-    assert result.steps == ("recall", "route", "retrieve", "plan", "plan", "plan", "ground",
+    assert result.steps == ("route", "recall", "retrieve", "plan", "plan", "plan", "ground",
                             *(("generate", "validate_sql") * 4), "execute", "publish", "summarize", "remember")
     assert [r.action for r in result.recoveries] == ["replan"]*2 + ["repair_sql"]*3 + ["fallback"]
     assert result.recoveries[0].reason == "assets_scope_mismatch"

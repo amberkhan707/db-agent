@@ -126,7 +126,7 @@ def contract(plan: Plan, sources: tuple[str, ...], window: Window | None, assets
     if join:
         required.add(join.split()[0])
     if not required.issubset(sources):
-        raise Clarify("I could not match the requested source. Which measurement or table should I use?")
+        raise UnreliableResult("source_unavailable")
     if clock and window:
         where.extend([(clock, ">=", _stamp(window.start)), (clock, "<", _stamp(window.end))])
         if window.last_n and (plan.operation != "raw" or intent in {"status", "transitions", "setpoint"}):
@@ -143,7 +143,7 @@ def contract(plan: Plan, sources: tuple[str, ...], window: Window | None, assets
 def directions(signal: Measurement) -> tuple[float, float]:
     pairs = [[s.value for s in signal.states if s.label.upper() == name] for name in ("OFF", "ON")]
     if any(len(v) != 1 for v in pairs) or pairs[0] == pairs[1]:
-        raise Clarify("I need an unambiguous OFF and ON mapping for the selected measurement.")
+        raise UnreliableResult("incomplete_mapping")
     return pairs[0][0], pairs[1][0]
 
 

@@ -1,0 +1,226 @@
+{
+  "feature": 10,
+  "date_ist": "2026-12-31",
+  "evidence": "Assistant-executed offline fixtures. No live provider or plant traffic.",
+  "estimated_real_calls": 0,
+  "actual_real_calls": 0,
+  "provider_tokens": null,
+  "provider_billing": null,
+  "model_quality_delta": null,
+  "human_response_time_ms": null,
+  "focused": {
+    "passed": 192,
+    "elapsed_s": 7.29,
+    "included_in_regression": true
+  },
+  "regression": {
+    "passed": 612,
+    "failed": 0,
+    "skipped": 0,
+    "elapsed_s": 24.86,
+    "warnings": [
+      "trustcall deprecated Send import"
+    ]
+  },
+  "feature_matrix": {
+    "scope": "Asset query",
+    "flag_combinations": 512,
+    "effective_configurations": 288,
+    "graph_shapes": 16,
+    "elapsed_seconds": 9.77,
+    "pass": true
+  },
+  "browser": {
+    "scope": "Headless Chrome, local UI, scripted API",
+    "options": true,
+    "reload_mobile": true,
+    "selected": true,
+    "typed": true,
+    "independent": true,
+    "no_js_errors": true
+  },
+  "integration": {
+    "scope": "ASGI + disposable PostgreSQL 17, seeded synthetic historian, scripted planner and recall, sql_generator and summarizer off",
+    "clock": "Agent.ask only. Human wait, API polling and network excluded.",
+    "reference_ist": "2026-12-28",
+    "scripted_calls": 5,
+    "median_ms": 57.762,
+    "data_reads_definition": "execute_sql dispatches, excluding resolver reads, memory and in-snapshot control statements",
+    "completed": 3,
+    "verified_rows_per_answer": [
+      3,
+      3,
+      3
+    ],
+    "clarifications": 4,
+    "rejected": 4,
+    "requests": [
+      {
+        "scenario": "asset ambiguity",
+        "status": "clarification",
+        "steps": [
+          "route",
+          "recall",
+          "retrieve",
+          "plan",
+          "ground",
+          "remember"
+        ],
+        "ms": 65.832,
+        "calls": [
+          "planner"
+        ],
+        "data_reads": 0
+      },
+      {
+        "scenario": "different browser and session",
+        "status": "rejected",
+        "steps": [
+          "route",
+          "recall"
+        ],
+        "ms": 30.688,
+        "calls": [],
+        "data_reads": 0
+      },
+      {
+        "scenario": "unknown asset choice",
+        "status": "rejected",
+        "steps": [
+          "route",
+          "recall"
+        ],
+        "ms": 30.748,
+        "calls": [],
+        "data_reads": 0
+      },
+      {
+        "scenario": "INV02 selected, power still ambiguous",
+        "status": "clarification",
+        "steps": [
+          "route",
+          "recall",
+          "retrieve",
+          "ground",
+          "remember"
+        ],
+        "ms": 78,
+        "calls": [],
+        "data_reads": 0
+      },
+      {
+        "scenario": "old asset prompt",
+        "status": "rejected",
+        "steps": [
+          "route",
+          "recall"
+        ],
+        "ms": 30.488,
+        "calls": [],
+        "data_reads": 0
+      },
+      {
+        "scenario": "reactive power selected",
+        "status": "ok",
+        "steps": [
+          "route",
+          "recall",
+          "retrieve",
+          "ground",
+          "validate_sql",
+          "execute",
+          "publish",
+          "remember"
+        ],
+        "ms": 90.067,
+        "calls": [],
+        "data_reads": 1
+      },
+      {
+        "scenario": "already answered signal prompt",
+        "status": "rejected",
+        "steps": [
+          "route",
+          "recall"
+        ],
+        "ms": 32.131,
+        "calls": [],
+        "data_reads": 0
+      },
+      {
+        "scenario": "missing asset",
+        "status": "clarification",
+        "steps": [
+          "route",
+          "recall",
+          "retrieve",
+          "plan",
+          "remember"
+        ],
+        "ms": 55.862,
+        "calls": [
+          "planner"
+        ],
+        "data_reads": 0
+      },
+      {
+        "scenario": "INV01 supplied",
+        "status": "ok",
+        "steps": [
+          "route",
+          "recall",
+          "retrieve",
+          "plan",
+          "ground",
+          "validate_sql",
+          "execute",
+          "publish",
+          "remember"
+        ],
+        "ms": 82.687,
+        "calls": [
+          "planner"
+        ],
+        "data_reads": 1
+      },
+      {
+        "scenario": "ambiguous reference with yesterday edit",
+        "status": "clarification",
+        "steps": [
+          "route",
+          "recall",
+          "remember"
+        ],
+        "ms": 57.762,
+        "calls": [
+          "recall"
+        ],
+        "data_reads": 0
+      },
+      {
+        "scenario": "selected previous INV02 question for yesterday",
+        "status": "ok",
+        "steps": [
+          "route",
+          "recall",
+          "retrieve",
+          "plan",
+          "ground",
+          "validate_sql",
+          "execute",
+          "publish",
+          "remember"
+        ],
+        "ms": 86.73,
+        "calls": [
+          "planner"
+        ],
+        "data_reads": 1
+      }
+    ],
+    "run_note": "Timings captured in the PG17 fixture run before adding the equal-match recall check. The same integration assertions passed in both final suites."
+  },
+  "excluded": [
+    "Initial sandbox worker timeout, no completed test result."
+  ]
+}

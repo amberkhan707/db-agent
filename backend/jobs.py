@@ -10,7 +10,7 @@ from time import monotonic
 from fastapi import HTTPException
 
 from backend.agent import Agent, ResultPage, ResultUnavailable
-from backend.agent.plan import is_direct_sql
+from backend.util.question import is_direct_sql, without_greeting
 from backend.observability import log_usage
 
 PROGRESS = {
@@ -93,7 +93,7 @@ class Jobs:
             raise HTTPException(404, EXPIRED)
         return job
 
-    def start(self, agent: Agent, key, owner, text: str):
+    def start(self, agent: Agent, key, owner, text: str, *, reply_to: str | None = None):
         self.prune()
         if self.running(owner):
             raise HTTPException(409, "A request is already running in this chat.")
@@ -102,20 +102,20 @@ class Jobs:
         if len(self.items) >= 128:
             oldest = next(j for j in self.items.values() if j.outcome is not None)
             self.items.pop(oldest.id)
-        job = Job(owner, "SQL query" if is_direct_sql(text) else text)
+        job = Job(owner, "SQL query" if is_direct_sql(without_greeting(text)) else text)
         self.items[job.id] = job
-        job.task = asyncio.create_task(self._run(job, agent, key, text))
+        job.task = asyncio.create_task(self._run(job, agent, key, text, reply_to))
         return job
 
-    async def _run(self, job, agent, key, text):
+    async def _run(self, job, agent, key, text, reply_to):
         try:
-            if key is None:
-                answer = await agent.ask(text, owner=job.owner, progress=job.progress)
-            else:
-                answer = await agent.ask(text, session=key, progress=job.progress)
+            scope = {"session": key} if key else {"owner": job.owner}
+            if reply_to:
+                scope["reply_to"] = reply_to
+            answer = await agent.ask(text, progress=job.progress, **scope)
             job.revision = answer.revision if agent.settings.active.result_cache else None
             job.outcome = {k: v for k, v in answer.public().items()
-                           if k in {"status", "message", "assumptions", "summary", "result_id"}}
+                           if k in {"status", "message", "assumptions", "summary", "result_id", "clarification"}}
             if not agent.settings.active.result_cache and answer.preview:
                 # One bounded page awaits the polling client. Never retain the full table.
                 job.preview = answer.preview

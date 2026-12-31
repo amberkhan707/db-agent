@@ -7,6 +7,7 @@ from typing import Annotated, Literal, Protocol, Self
 from pydantic import Field, model_validator
 
 from backend.settings import StrictModel, Text
+from backend.util.clarification import Pending
 
 
 OpaqueId = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{43}$")]
@@ -38,21 +39,34 @@ class Turn(StrictModel):
     sql: str | None = Field(max_length=16384, repr=False)
     direct: bool
     date_ist: str = Field(pattern=r"^\d{4}-\d\d-\d\d$")
+    clarification: Pending | None = Field(default=None, repr=False)
 
     @model_validator(mode="after")
     def valid_shape(self) -> Self:
         if (self.sql is None) != (self.status in {"clarification", "greeting"}):
             raise ValueError("Unverified SQL")
+        if self.clarification and self.status != "clarification":
+            raise ValueError("Unexpected clarification state")
         if self.direct and (self.sql is None or self.question != "SQL query" or self.effective != "SQL query"):
             raise ValueError("Direct SQL must be private")
         return self
 
-    def public(self):
-        return self.model_dump(include={"question", "effective", "message", "status", "date_ist"})
+    def public(self, *, revision: int | None = None):
+        data = self.model_dump(include={"question", "effective", "message", "status", "date_ist"})
+        if self.clarification and self.clarification.revision == revision:
+            data["clarification"] = self.clarification.public()
+        return data
 
 
 class MemoryInput(StrictModel):
     action: Literal["open", "load", "save", "history", "clear", "resume", "check", "recent"]
+    question: str | None = Field(default=None, min_length=1, max_length=2048, repr=False)
+
+    @model_validator(mode="after")
+    def load_only(self) -> Self:
+        if self.question is not None and self.action != "load":
+            raise ValueError("Only load accepts a search question")
+        return self
 
 
 class MemoryResult(StrictModel):

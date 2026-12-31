@@ -60,7 +60,7 @@
       "rule": "Clarify communication, operating or fault status when there is no unique verified source. Report missing status as unavailable."
     },
     "on_transition": {
-      "aliases": ["switched on", "turned on", "times on"],
+      "aliases": ["switched on", "turned on", "turn on", "times on"],
       "fields": ["lntds_discrete_data.measurement_id", "lntds_discrete_data.measurement_value", "lntds_asset_measurement_extended.meas_id", "lntds_asset_measurement_extended.value", "lntds_asset_measurement_extended.interprete_map"],
       "status": "unresolved",
       "rule": "Count OFF to ON transitions for one mapped asset and measurement. Check the preceding state. An initial ON with unknown prior state is not a confirmed transition."
@@ -124,7 +124,7 @@
       "terms": ["unit"]
     },
     "analog": {
-      "phrases": ["analog", "analogue", "active power", "reactive power", "real power", "measured power", "analog reading", "kw", "kvar"],
+      "phrases": ["analog", "analogue", "power", "active power", "reactive power", "real power", "measured power", "analog reading", "kw", "kvar"],
       "tables": ["lntds_analog_data", "lntds_asset_types_measurements", "lntds_assets"],
       "terms": ["sample_time"]
     },
@@ -134,7 +134,7 @@
       "terms": ["sample_time"]
     },
     "transition": {
-      "phrases": ["switched on", "turned on", "was on", "times on", "on and off", "off to on", "on transition", "turned off", "switched off", "off and on", "switch on", "switch off", "changed to on", "went on", "became on"],
+      "phrases": ["switched on", "turned on", "turn on", "was on", "times on", "on and off", "off to on", "on transition", "turned off", "switched off", "off and on", "switch on", "switch off", "changed to on", "went on", "became on"],
       "tables": ["lntds_discrete_data", "lntds_asset_measurement_extended", "lntds_asset_types_measurements", "lntds_assets"],
       "terms": ["on_transition", "sample_time"]
     },
@@ -201,6 +201,8 @@
     "interval": "start_inclusive_end_exclusive",
     "daypart_start_hours": {"morning": 6, "afternoon": 12, "evening": 17, "night": 21},
     "periodic_stale_intervals": 3,
+    "verified_periodic_ids": [],
+    "verified_timeout_seconds_ids": [],
     "freshness": "Use a verified timeout first. Only use the interval fallback for periodic recording. For change-only or unknown cadence, report last timestamp and unknown freshness."
   }
 }

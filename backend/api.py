@@ -16,6 +16,7 @@ from backend.agent.plan import normalize_question
 from backend.jobs import EXPIRED, PROGRESS, Jobs
 from backend.settings import StrictModel, load_settings, parse_json
 from backend.tools import ToolError
+from backend.util.clarification import ReplyId
 
 OWNER = "db_agent_owner"
 COOKIE = "db_agent_session"
@@ -26,6 +27,7 @@ UNAVAILABLE = "The agent is unavailable. Please reconnect and try again."
 class Question(StrictModel):
     # The bounded string also rejects unpaired Unicode surrogates before the job starts.
     question: str = Field(min_length=1, max_length=2048)
+    reply_to: ReplyId | None = None
 
     @field_validator("question")
     @classmethod
@@ -220,9 +222,9 @@ def create_app(agent: Agent | None = None):
 
     @app.post("/api/queries", status_code=202)
     async def submit(request: Request, response: Response):
-        text = (await body(request, Question)).question
+        item = await body(request, Question)
         owner, key, _ = await access(request, response)
-        job = jobs.start(agent, key, owner, text)
+        job = jobs.start(agent, key, owner, item.question, reply_to=item.reply_to)
         return job.public(agent)
 
     @app.get("/api/queries/{job_id}")

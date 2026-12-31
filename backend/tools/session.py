@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from time import perf_counter
 
 from psycopg import Error, errors
+from psycopg_pool import PoolTimeout
 
 from backend.database.catalog import load_knowledge
 from backend.database.connection import DatabaseError
@@ -16,9 +17,18 @@ from backend.tools.memory_contract import MemoryErrorCode, MemoryInput, MemoryRe
 from backend.tools.registry import REGISTRY, Prepared, active_tools
 from backend.tools.resolution import Resolution, ResolutionPlan, resolve
 from backend.tools.retrieval import SchemaResult
-from backend.tools.sql_validation import SQLRejected, _Query
+from backend.tools.sql_validation import SQLRejected, _Query, compile_select
 
-ToolResult = TableResult | Resolution | SchemaResult | MemoryResult
+
+@dataclass(frozen=True, repr=False)
+class CheckedRead:
+    """Private result of one gated read with a fixed, host-provided control projection."""
+    table: TableResult
+    control: TableResult | None
+    prior: TableResult | None = None
+
+
+ToolResult = TableResult | CheckedRead | Resolution | SchemaResult | MemoryResult
 
 
 class ToolCall(StrictModel):
@@ -41,6 +51,7 @@ class ToolTrace:
     row_count: int | None = None
     truncated: bool | None = None
     result_status: str | None = None
+    statements: int = 0
 
 
 class ToolSession:
@@ -124,50 +135,109 @@ class ToolSession:
         except Exception:
             raise ToolError("memory_unavailable") from None
 
-    async def dispatch(self, raw: str | ToolCall, *, expected_sql: str | None = None) -> ToolResult:
+    def can_attempt(self, name: str, count: int = 1) -> bool:
+        """Scheduling hint only. The runtime gate rechecks under the lock."""
+        policy = getattr(self._settings.tools, name)
+        return (self._attempts + count <= self._settings.tools.max_attempts
+                and self._counts[name] + count <= policy.max_attempts)
+
+    def _admit(self, raw: str | ToolCall, expected: str | None, traces: list[ToolTrace]) -> Prepared:
+        self._check_budget()
+        self._attempts += 1
+        traces.append(ToolTrace(self._attempts, None, "cancelled", 0))
+        call = self._decode(raw)
+        if call.name in REGISTRY:
+            traces[-1] = replace(traces[-1], tool=call.name)
+        plan = self._prepare(call, charge=True)
+        self._verify_contract(plan, expected)
+        return plan
+
+    def _controls(self, plan: _Query, expected_sql: str) -> _Query:
+        # One fixed, private aggregate projection inside execute_sql. Tool arguments
+        # cannot supply a second statement, change the scope or request new fields.
+        try:
+            control = compile_select(expected_sql, self._knowledge, self._settings.tools.execute_sql,
+                                     controls=True)
+        except ValueError:
+            raise ToolError("invalid_contract") from None
+        if control.tables != plan.tables or control.parameters != plan.parameters[:-1]:
+            raise ToolError("invalid_contract")
+        return control
+
+    async def dispatch(self, raw: str | ToolCall, *, expected_sql: str | None = None,
+                       reconcile: bool = False, prior_sql: str | None = None) -> ToolResult:
+        """Admit each call before opening a shared read-only snapshot."""
         async with self._lock:
-            self._check_budget()
-            self._attempts += 1
-            start = perf_counter()
-            name = result = count = status = None
-            tables = columns = ()
+            traces: list[ToolTrace] = []
+            started = perf_counter()
             outcome = "cancelled"
             try:
-                call = self._decode(raw)
-                name = call.name if call.name in REGISTRY else None
-                plan = self._prepare(call, charge=True)
-                self._verify_contract(plan, expected_sql)
-                try:
-                    if isinstance(plan, MemoryInput):
-                        result = await self._run_memory(plan)
-                        count, status = len(result.turns), plan.action
-                    elif isinstance(plan, SchemaResult):
-                        result = plan
-                        tables = tuple(hit.table for hit in result.tables)
-                        columns = tuple(f"{hit.table}.{c}" for hit in result.tables for c in hit.columns)
-                        count, status = len(tables), result.status
+                prior = None
+                if prior_sql is not None:
+                    prior = self._admit(ToolCall(name="execute_sql", arguments={"sql": prior_sql}),
+                                        prior_sql, traces)
+                plan = self._admit(raw, expected_sql, traces)
+                if (reconcile or prior is not None) and (traces[-1].tool != "execute_sql" or expected_sql is None):
+                    raise ToolError("invalid_contract")
+                if isinstance(plan, MemoryInput):
+                    result = await self._run_memory(plan)
+                    traces[-1] = replace(traces[-1], row_count=len(result.turns), result_status=plan.action)
+                elif isinstance(plan, SchemaResult):
+                    result = plan
+                    traces[-1] = replace(traces[-1], tables=tuple(hit.table for hit in result.tables),
+                                         columns=tuple(f"{hit.table}.{c}" for hit in result.tables for c in hit.columns),
+                                         result_status=result.status)
+                else:
+                    queries = plan.queries if isinstance(plan, ResolutionPlan) else (plan,)
+                    if reconcile:
+                        queries += (self._controls(plan, expected_sql),)
+                    traces[-1] = replace(traces[-1], tables=tuple(dict.fromkeys(t for q in queries for t in q.tables)),
+                                         columns=tuple(sorted({c for q in queries for c in q.columns})))
+                    if prior is not None:
+                        traces[0] = replace(traces[0], tables=prior.tables, columns=prior.columns)
+                        queries = (prior, *queries)
+                    batches = await _read_many(queries, self._source, self._settings)
+                    previous = None
+                    if prior is not None:
+                        previous, batches = batches[0], batches[1:]
+                        traces[0] = replace(traces[0], row_count=len(previous.rows),
+                                            truncated=previous.truncated, statements=1)
+                        if previous.truncated or not batches:
+                            raise ToolError("incomplete_history")
+                    if isinstance(plan, ResolutionPlan):
+                        result = resolve(plan, batches, self._knowledge)
+                        status, count = result.status, len(result.candidates)
                     else:
-                        queries = plan.queries if isinstance(plan, ResolutionPlan) else (plan,)
-                        tables = tuple(dict.fromkeys(t for q in queries for t in q.tables))
-                        columns = tuple(sorted({c for q in queries for c in q.columns}))
-                        batches = await _read_many(queries, self._source, self._settings)
-                        if isinstance(plan, ResolutionPlan):
-                            result = resolve(plan, batches, self._knowledge)
-                            count, status = len(result.candidates), result.status
-                        else:
-                            result = batches[0]
-                            count = len(result.rows)
-                except (TimeoutError, errors.QueryCanceled, errors.LockNotAvailable):
-                    raise ToolError("timeout") from None
-                except (DatabaseError, Error, OSError, ValueError, OverflowError):
-                    raise ToolError("read_failed") from None
+                        result = batches[0]
+                        status, count = None, len(result.rows)
+                    traces[-1] = replace(traces[-1], row_count=count, result_status=status,
+                                         truncated=result.truncated, statements=len(batches))
+                    if reconcile or prior is not None:
+                        result = CheckedRead(result, batches[1] if len(batches) > 1 else None, previous)
                 outcome = "ok"
                 return result
             except ToolError as exc:
                 outcome = str(exc)
                 raise
+            except (TimeoutError, PoolTimeout, errors.LockNotAvailable):
+                outcome = "timeout"
+                raise ToolError(outcome) from None
+            except errors.QueryCanceled:
+                # The server may have cancelled the statement explicitly. Don't replay it.
+                outcome = "read_cancelled"
+                raise ToolError(outcome) from None
+            except (errors.InsufficientPrivilege, errors.InvalidAuthorizationSpecification, errors.InvalidPassword):
+                outcome = "permission_denied"
+                raise ToolError(outcome) from None
+            except (ConnectionError, errors.ConnectionFailure, errors.ConnectionDoesNotExist,
+                    errors.SerializationFailure, errors.DeadlockDetected, errors.CannotConnectNow):
+                outcome = "read_transient"
+                raise ToolError(outcome) from None
+            except (DatabaseError, Error, OSError, ValueError, OverflowError):
+                outcome = "read_failed"
+                raise ToolError(outcome) from None
             finally:
-                self._trace.append(ToolTrace(
-                    self._attempts, name, outcome, round((perf_counter()-start)*1000, 3),
-                    tables, columns, count, getattr(result, "truncated", None), status,
-                ))
+                # A pair succeeds or fails together. Count elapsed time once per batch.
+                elapsed = round((perf_counter() - started) * 1000, 3)
+                for t in traces:
+                    self._trace.append(replace(t, outcome=outcome, elapsed_ms=elapsed if t is traces[-1] else 0))

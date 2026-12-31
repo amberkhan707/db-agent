@@ -50,6 +50,8 @@ class Measurement(StrictModel):
     uom: str | None
     states: tuple[StateLabel, ...]
     matched_by: Literal["name", "display", "tag", "alias", "partial"]
+    interval_seconds: int | None = None
+    stale_timeout: int | None = None
 
 
 class Resolution(StrictModel):
@@ -76,7 +78,7 @@ class ResolutionPlan:
 _ASSET_ROWS = TypeAdapter(tuple[tuple[str, str | None, str | None, int | None], ...])
 _TAG_ROWS = TypeAdapter(tuple[tuple[str, int | None, int | None, int | None, str | None,
                                    str | None, str | None, str | None, str | None,
-                                   float | None, str | None], ...])
+                                   float | None, str | None, int | None, int | None, int | None], ...])
 _UNIT_ROWS = TypeAdapter(tuple[tuple[str | None, str | None], ...])
 
 
@@ -104,7 +106,8 @@ def _resolve_measurement(args: dict, knowledge: Knowledge, settings: Settings) -
     tags = scoped("""
         SELECT a.asset_id, a.asset_type_seq, m.asset_type_seq AS tag_type, m.id,
                m.measurement_name, m.display_measurement_name, m.asset_tag_name,
-               m.measurement_type, m.uom, e.value, e.interprete_map
+               m.measurement_type, m.uom, e.value, e.interprete_map, m.historize_time_interval_seconds,
+               m.discrete_time_interval_seconds, m.stale_data_timeout
         FROM lntds_assets a
         LEFT JOIN lntds_asset_meas_map b ON b.asset_id=a.asset_id
         LEFT JOIN lntds_asset_types_measurements m ON m.id=b.measurement_id
@@ -163,7 +166,7 @@ def _measurements(request: MeasurementInput, rows: tuple, units: tuple,
     labels: dict[int, dict[float, str]] = {}
     issues: dict[int, str] = {}
     invalid_map = False
-    for asset, kind, tag_type, key, name, display, tag, signal, unit, code, meaning in rows:
+    for asset, kind, tag_type, key, name, display, tag, signal, unit, code, meaning, interval, discrete, timeout in rows:
         if asset != request.asset_id or kind is None or kind != tag_type or key is None or not name:
             invalid_map = True
             continue
@@ -175,6 +178,8 @@ def _measurements(request: MeasurementInput, rows: tuple, units: tuple,
             via = "partial"
         if not via:
             continue
+        if signal and signal.casefold() == "discrete":
+            interval = discrete
         if key not in tags:
             # A generic display label cannot override a more specific tag or master name.
             if canonical in {"active power", "reactive power"}:
@@ -192,8 +197,11 @@ def _measurements(request: MeasurementInput, rows: tuple, units: tuple,
                 issues[key] = "unknown_signal_type"
             tags[key] = Measurement(asset_id=asset, asset_type_seq=kind, measurement_id=key,
                                     measurement_name=name, measurement_type=signal,
-                                    uom=next(iter(values)) if len(values) == 1 else None, states=(), matched_by=via)
+                                    uom=next(iter(values)) if len(values) == 1 else None, states=(), matched_by=via,
+                                    interval_seconds=interval, stale_timeout=timeout)
             labels[key] = {}
+        elif (interval, timeout) != (tags[key].interval_seconds, tags[key].stale_timeout):
+            issues[key] = "conflicting_timing"
         if code is not None or meaning is not None:
             if code is None or not meaning or not meaning.strip():
                 issues[key] = "incomplete_state_map"

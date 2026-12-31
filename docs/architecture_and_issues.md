@@ -1,6 +1,6 @@
 # DB Agent · Architecture, problems aur root causes
 
-**30 Dec 2026 IST** · Local Ubuntu project · M01–M12 · [Feature management aur code map](modular_architecture.md)
+**31 Dec 2026 IST** · Local Ubuntu project · M01–M12 · [Question routing](agent_eval_harness/question_routing.md) · [Text recall](agent_eval_harness/text_recall.md) · [Feature 10 · Human clarification](agent_eval_harness/clarification.md)
 
 [Workflow](#workflow) · [6 tools](#tools) · [10 nodes](#nodes) · [Problems aur root causes](#problems) · [Open gaps](#gaps) · [Code map aur tests](#code)
 
@@ -10,7 +10,7 @@ Engineer ne poochha “How many times did INV01 turn ON today from 06:00 to 06:1
 
 M11 mein planner ne `transitions` sahi pehchana. Retrieval ne sirf `lntds_assets` di. Required `lntds_discrete_data` missing thi, isliye grounding par clarification aayi. SQL chali hi nahi. Is example se samajh aata hai ki **45/45 intent matches**, **44/44 dispatched tasks mein successful SQL** aur **44/45 completed tasks** ek saath kaise possible hain.
 
-**Pehle in teen gaps ko samjho** — U13 mein phrase coverage, verifier mein plausible wrong values aur omitted rows, aur real plant ke six unconfirmed business meanings. [M11 evidence](agent_eval_harness/interview_eval.md) ek live IFM run aur synthetic database par based hai.
+**31 Dec ka update** · [Phase 4 reliability checks](agent_eval_harness/reliability.md) mein isi U13 phrasing par scripted planner aur PostgreSQL se 1 transition mila. Same snapshot ke control totals ke saath 36/36 injected corruptions reject hui. [Original M11 live IFM score](agent_eval_harness/interview_eval.md) preserved hai. Real plant ke business meanings ab bhi confirm karne hain.
 
 <a id="workflow"></a>
 ## Workflow
@@ -23,27 +23,33 @@ CLI ─────────────────────────�
                                                   ↓
                                     Shared workflow + fresh _Run
 
-START → [recall if session] → route
-                                ├─ greeting / restricted → fixed reply → END
-                                ├─ direct SQL ─────────────────────────────┐
-                                └─ retrieve → plan ↺ → ground              │
-                                                         ├─ saved SQL ─────┤
-                                                         ↓                 ↓
-                                                      generate ─────→ validate_sql
-                                                         ↑                 │
-                                                         └──── repair ─────┤
-                                                                           ↓
-                         execute (read + verify_result) ←──────────── valid SQL
-                                  ↓
-                              publish → [summarize] → END
+START → route (raw question)
+          ├─ greeting / unrelated / restricted → fixed reply → END
+          ├─ reply_to → recall → verify latest prompt + apply one edit
+          │                        ├─ invalid → reject
+          │                        ├─ reference or plan edit → retrieve → plan → ground
+          │                        └─ checked ground edit → retrieve → ground
+          └─ database / follow-up → [recall if session]
+                                       ├─ direct SQL → validate_sql
+                                       └─ retrieve → plan ↺ → ground
+                                                               ├─ saved SQL → validate_sql
+                                                               └─ generate → validate_sql
+
+recall / plan / ground → actionable ambiguity → remember pending turn → wait for next request
+
+validate_sql ─┬─ repairable draft → generate (bounded)
+              ├─ rejected → END
+              └─ approved → execute (read + verify_result) → publish → [summarize] → END
 
 After graph → [remember eligible session turn] → Answer → public response
 ```
 
 `verify_result()` execute ke andar hai. Publish par empty ya partial result milne se summary skip ho sakti hai. Scope ambiguous ho toh clarification, invalid evidence ho toh stop. Save ke waqt session badal gayi ho toh stale result discard hota hai.
 
+Feature 10 mein [session checkpoint](../backend/tools/memory_contract.py) par ek pending question save hota hai. Waiting ke dauran worker free hai. Agli request par [reply validation](../backend/agent/clarification.py) se original scope restore hota hai. Session aur follow-ups enabled hone chahiye. Agar history mein usable reference hi nahi hai toh full question chahiye. Human approval, uncertainty review aur feedback nodes add nahi hue.
+
 - **Shared** — Ek `Agent` par config, approved knowledge, model clients, compiled graph aur temporary result store rehte hain.
-- **Per question** — `State` mein question, schema context, plan, grounded read, SQL candidate aur error code hain. `_Run` mein owner, current time, session binding, private evidence, tool aur model budgets hain. LangGraph runtime har invocation ko uska apna `_Run` deta hai.
+- **Per question** — `State` mein effective question, prior topics, schema context, plan, grounded read, SQL candidate aur error code hain. `_Run` mein owner, current time, session binding, private evidence, tool aur model budgets hain. LangGraph runtime har invocation ko uska apna `_Run` deta hai.
 - **Data** — Historian `ScadaDB` par read-only access. Alag `db_agent_state` mein session metadata, verified SQL aur checkpoints. Rows, CSV aur summary session history mein persist nahi hote. Preview aur download current API process ki memory mein owner se bound hain.
 
 <a id="tools"></a>
@@ -57,10 +63,10 @@ After graph → [remember eligible session turn] → Answer → public response
 | 2 | `resolve_asset` | Mention ko exact asset ID, alias aur type se match karna | `historian_read` | 2 | `ground` |
 | 3 | `resolve_measurement` | Usi asset ka signal ID, type, unit aur discrete state mapping verify karna | `historian_read` | 2 | `ground` |
 | 4 | `lookup_values` | Approved column ki maximum 25 distinct, ordered, non-NULL values | `historian_read` | 2 | Registered helper. Current graph mein direct caller nahi hai. |
-| 5 | `execute_sql` | Validated read-only SELECT se bounded rows lena | `historian_read` | 3 | `execute` mein main read aur zarurat par previous state |
-| 6 | `manage_memory` | Session open, check, load, save, history, recent, resume, clear | `memory_only` | 2 | `recall`, post-graph save aur alag session commands |
+| 5 | `execute_sql` | Approved query se bounded rows aur applicable measurement totals | `historian_read` | 3 | Previous state aur main read ke gates alag hain. Ek snapshot mein main read ke saath fixed control SELECT bhi chal sakta hai. |
+| 6 | `manage_memory` | Session open, check, load, save, history, recent, resume, clear | `memory_only` | 2 | `recall`, browser greeting ka revision check, post-graph save aur alag session commands |
 
-`ToolSession.preflight()` free validation hai. Har actual call `ToolSession.dispatch()` par permissions, budget, arguments aur applicable SQL contract dobara check karti hai. Session management ke alag API commands apna memory-only gate use karte hain. Planner, SQL generator aur summarizer **3 model profiles** hain. LangMem ka internal writer `manage_memory` ke andar use hota hai.
+`ToolSession.preflight()` free validation hai. Har actual call `ToolSession.dispatch()` par permissions, budget, arguments aur applicable SQL contract dobara check karti hai. Session management ke alag API commands apna memory-only gate use karte hain. Planner, SQL generator aur summarizer ke saath `route` aur `recall` independently local GGUF ya IFM planner client use kar sakte hain. LangMem ka internal writer `manage_memory` ke andar use hota hai.
 
 <a id="nodes"></a>
 ## Graph ke 10 registered nodes
@@ -69,18 +75,18 @@ After graph → [remember eligible session turn] → Answer → public response
 
 | # | Node | Input se kya banta hai | Failure ya branch |
 |---:|---|---|---|
-| 1 | `recall` | Last relevant turn se follow-up ka effective question aur optional saved SQL | Session ho tabhi. Missing reference par clarification |
-| 2 | `route` | Greeting, restricted request, direct SQL ya natural language | Direct SQL seedha validation par |
+| 1 | `route` | Raw question ka intent. Model ko previous history nahi milti | Greeting aur unrelated topic ka direct reply. Restricted requests block hote hain |
+| 2 | `recall` | Session revision, maximum 3 matching questions aur pending reply check | Ambiguous reference par edited options. Stale reply reject |
 | 3 | `retrieve` | Question se approved schema context | No match par unsupported |
 | 4 | `plan` | LLM ka typed `Plan` aur explicit intent checks | Invalid plan par max 2 replans |
-| 5 | `ground` | Time window, asset IDs, signals aur exact `Read` contract | Missing/ambiguous evidence par clarification. Replay dobara validate hota hai. |
+| 5 | `ground` | Time window, asset IDs, signals aur exact `Read` contract | Human selection par fresh resolution. Conflicting metadata ya missing required source par stop. |
 | 6 | `generate` | Read contract se SQL draft | Invalid reply par same grounded read se repair |
 | 7 | `validate_sql` | Free preflight, SQL structure aur generated query ka contract match | Direct invalid SQL reject. Recoverable model mistake par max 3 SQL repairs. |
 | 8 | `execute` | Runtime gate, optional prior read, main read, result verification aur calculation | Evidence reject hone par publication aur save dono rukte hain |
 | 9 | `publish` | Bounded table, 10-row preview aur CSV handle | Empty, partial, ya complete row fit na hone par failure |
 | 10 | `summarize` | Python facts se model-selected ya deterministic summary | Invalid selection ya model failure par local fallback |
 
-**Counting rule** — `START` aur `END` LangGraph markers hain. `remember` post-graph action hai, isliye [progress labels](../backend/jobs.py) 11 hain. `retry()`, `verify_result()` aur `resolve_signals()` helpers hain. Separate reflection node nahi hai. Ek question mein 8 model attempts ka shared budget hai.
+**Counting rule** — `START` aur `END` LangGraph markers hain. `remember` post-graph action hai, isliye [progress labels](../backend/jobs.py) 11 hain. `retry()`, `verify_result()` aur `resolve_signals()` helpers hain. Separate reflection node nahi hai. Ek question mein 8 model attempts ka shared budget hai. Temporary failures par [RetryPolicy](../backend/agent/recovery.py) existing budgets ke andar maximum 2 extra attempts schedule karti hai. Pehle 200 ms aur phir 400 ms wait hota hai.
 
 <a id="problems"></a>
 ## Problems aur root causes
@@ -174,16 +180,22 @@ After graph → [remember eligible session turn] → Answer → public response
 | Memory DB hataane par browser chat nahi chal sakti thi | Query ownership, session cookies aur history routes ek saath required the | Session-only result owner aur conditional routes. [Chrome evidence](../evals/results/stage12_features_20261230.json) mein memory off, cache on/off par 18 checks pass. |
 | E24 · Direct SQL integration test fail hua | Naya constructor check injected SQL-only agent se bhi generator client maang raha tha | Generator requirement ko planner aur model SQL enabled hone tak limit kiya. Focused test aur full suite pass. |
 | CSV disable karne par bhi export processing hoti | Cache publish ke liye CSV encode karna required tha | CSV independent hai. Cache off par one-time preview aur clear partial status milte hain. |
+| E25 · Purana sawaal miss ho raha tha | Storage ka load aur graph dono sirf latest turn padhte the | Same chat ke retained turns par lexical ranking. 104-turn PostgreSQL test mein UI history ke bahar ke teen matches mile. |
+| E26 · Llama kabhi galat turn, kabhi invalid JSON deta tha | Model ko reference chunne aur rewrite ke fields tay karne ki joint responsibility thi. Asset aliases ke saath bhi galat ID mili. | [Recall checks](agent_eval_harness/text_recall.md) mein Python exact references aur edits handle karta hai. Model ka output sirf validated turn ID hai. |
+| E27 · Test collection fail | Purana `dev/seed_historian.py` delete hua tha, do tests ab bhi usse import karte the | [Test fixture](../tests/fixtures/historian.py) mein original rows aur guards rakhe. Runtime mein seed command add nahi ki. |
+| E28 · Unrelated topics par bhi history load hoti thi | Session workflow ka entry point `recall` tha | Ab `route` pehle aata hai. [Routing evaluation](agent_eval_harness/question_routing.md) mein greeting, unrelated topic aur mixed request cover kiye. |
+| E29 · Full asset comparison ko follow-up maana | Llama ne “compare” dekhkar implicit context assume kiya | Do explicit asset IDs aur signal ho toh prior reference ke bina comparison fresh query hai. |
+| E30 · Hinglish follow-up clarification de raha tha | Recall ke English keyword check ne router ka validated follow-up reject kiya | Confirmed follow-ups ke liye repeated text check hataaya. ID, asset, time aur SQL validation retained. |
 
 <a id="gaps"></a>
 ## Abhi kya open hai?
 
 | Area | Kya evidence chahiye |
 |---|---|
-| U13 | New transition phrasings aur ambiguous alarm cases ka separate regression run. Original prompt aur scoring untouched hain. |
-| Verifier | Numeric truth aur completeness ke liye trustworthy expected values, sequence/count metadata ya independent reconciliation. Legitimate missing samples ko blindly corrupt mark karna unsafe hoga. Direct SQL par sirf structural verification hoti hai. |
+| U13 | Phrase aur ambiguous alarm regressions offline pass hain. Live planner aur real asset ki state mapping alag verify karni hai. |
+| Verifier | Same-source totals omitted rows aur kuch value changes pakadte hain. Source par hi missing data, compensating value changes aur sensor accuracy ke liye independent evidence chahiye. Direct SQL par sirf structural verification hoti hai. |
 | Plant meaning | [M02 findings](agent_eval_harness/database_metadata_eval.md) ke hisaab se status ka authoritative source, OFF/ON labels, quality polarity, alarm event vs notification, inverter setpoint source aur record vs transmit time confirm karne hain. |
-| Query boundaries | Limited English patterns aur single-slot follow-ups. SQL contract equivalent alternative SQL reject kar sakta hai. Prior state aur transition window alag reads hain, concurrently changing history ka shared snapshot guaranteed nahi hai. |
+| Query boundaries | Text ranking synonyms miss kar sakti hai. SQL contract equivalent alternative SQL reject kar sakta hai. Prior state, main result aur totals ek snapshot mein hain. Pehle hue asset aur signal lookups alag transactions mein hote hain. |
 | Sessions | Browser profile ya private CLI file se scope milta hai. Shared OS account par individual identity prove nahi hoti. 15 min idle lock, 7-day expiry, physical cleanup next access par. Downloaded CSV local disk par rehti hai. |
 | Scale aur cost | Single API worker, 12 active jobs total, 1 per chat, 128 job records, 32 cached results aur max 30 min TTL. Production load, repeated model reliability, actual invoice aur infrastructure cost unmeasured hain. |
 | UI scope | [Chart](../ui/charts/chart.js) aur [PDF actions](../ui/reports/report-actions.js) files present hain. Current chat entry point inhe import nahi karta aur FastAPI mein chart/PDF routes nahi hain. Inhe delete nahi kiya. Supported export CSV hai. |
@@ -196,7 +208,7 @@ After graph → [remember eligible session turn] → Answer → public response
 | Browser kya bhejta hai? | [chat.js](../ui/pages/chat.js) → [client.js](../ui/api/client.js) | Chat endpoints, query paths aur encoding ek jagah hain. Page interactions aur polling sambhalta hai. |
 | Request ka lifecycle kya hai? | [api.py](../backend/api.py) → [jobs.py](../backend/jobs.py) | Routes aur cookies API mein. Job limits, progress, owner check, cancellation aur expiry Jobs mein. |
 | Agla step kaise select hota hai? | [Agent.ask](../backend/agent/service.py) → [_Run.invoke aur _build_workflow](../backend/agent/graph.py) | Graph ek baar per Agent compile hota hai. Har request ke fresh context mein progress aur evidence track hote hain. |
-| Kya user ne SQL diya ya follow-up? | [plan.py](../backend/agent/plan.py) → [followup.py](../backend/agent/followup.py) | SQL routing aur private label same rule use karte hain. Asset pattern shared hai. Date anchoring follow-up ke paas hai. |
+| Kya user ne SQL diya ya follow-up? | [plan.py](../backend/agent/plan.py) → [followup.py](../backend/agent/followup.py) | SQL routing aur private label same rule use karte hain. Common rules, ranking, date anchoring aur edits [util](../backend/util/) mein hain. |
 | Model error aur spend kahan dikhenge? | [ModelSession](../backend/llm/client.py) → [provider.py](../backend/llm/provider.py) | Teenon profiles ka budget, timeout, strict parsing aur per-attempt usage ek jagah hain. Existing `complete(system, user)` contract preserved hai. |
 | Data kahan se aata hai? | [ToolSession](../backend/tools/session.py) → [retrieval](../backend/tools/retrieval.py), [resolution](../backend/tools/resolution.py), [SQL validator](../backend/tools/sql_validation.py) aur [historian](../backend/tools/historian.py) | Grounding mein window, asset aur measurement resolution alag helpers hain. Preflight aur runtime validation dono retained hain. |
 | Answer kaise banta hai? | [queries](../backend/agent/queries.py) → [verification](../backend/agent/verification.py) → [results](../backend/agent/results.py) → [summary](../backend/agent/summary.py) | State transitions aur timestamp pivot alag functions hain. Verified facts, model selection aur fallback summary module mein hain. |
